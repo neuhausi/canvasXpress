@@ -1,7 +1,7 @@
 {
- "x-cx-version": "75.3",
+ "x-cx-version": "75.4",
  "generatedBy": "tools/schema/generate-rd.js",
- "count": 1844,
+ "count": 1865,
  "parameters": [
   {
    "parameter": "Rdataset",
@@ -2079,6 +2079,12 @@
     false
    ],
    "description": "Shape to use in the correlation graphs"
+  },
+  {
+   "parameter": "curvedContourLabels",
+   "type": "boolean",
+   "default": false,
+   "description": "Draw contour level labels curved along the iso-line, with a gap in the line"
   },
   {
    "parameter": "customLegend",
@@ -6013,6 +6019,73 @@
    "description": "Object to assign custom line styles (solid, dashed, dotted, dotdash, longdash, twodash) to the levels of a Network edge attribute used with lineEdgeBy. The key of the object is a value of the attribute; a default line style will be assigned to any value not included in the object"
   },
   {
+   "parameter": "lineLabelAlign",
+   "type": "string|boolean",
+   "default": "left",
+   "options": [
+    "left",
+    "center",
+    "right",
+    false
+   ],
+   "description": "Alignment (or position) for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelBaseline",
+   "type": "string|boolean",
+   "default": "top",
+   "options": [
+    "top",
+    "middle",
+    "bottom",
+    false
+   ],
+   "description": "Baseline (or reference line) for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelColor",
+   "type": "string|boolean",
+   "default": "auto",
+   "description": "Color for the text in the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelFontSize",
+   "type": "integer|boolean",
+   "default": 16,
+   "description": "Font size for the text in the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color. Be aware that auto scaling font must be turned off for this property to take effect. A more convenient way to modify the size is to use the lineLabelScaleFontFactor"
+  },
+  {
+   "parameter": "lineLabelFontStyle",
+   "type": "string|boolean",
+   "default": "bold",
+   "options": [
+    "",
+    "bold",
+    "italic",
+    "bold italic",
+    false
+   ],
+   "description": "Font style for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelMargin",
+   "type": "number|boolean",
+   "default": 5,
+   "description": "Margin to pad or separate the characters in the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelRotate",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Rotation in degrees for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelScaleFontFactor",
+   "type": "number|boolean",
+   "default": 1,
+   "description": "Scaling factor used to increase or decrease the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color font size in the canvas"
+  },
+  {
    "parameter": "linePatterns",
    "type": "array|boolean|string|number",
    "default": [
@@ -6739,6 +6812,12 @@
    "type": "boolean",
    "default": false,
    "description": "Flag to make parents move when a child is moved"
+  },
+  {
+   "parameter": "nUpSetIntersections",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Keep only the top N intersection columns after sorting and filtering (0 = all)"
   },
   {
    "parameter": "nUpSets",
@@ -9720,6 +9799,12 @@
    "description": "Flag to show/hide the series name at the end of each line in line graphs, in the series color, replacing the legend (direct labeling). Overlapping labels are nudged apart"
   },
   {
+   "parameter": "showLineLabels",
+   "type": "boolean",
+   "default": false,
+   "description": "Draw a curved label tracing a line/polyline (geomtextpath-style): a Line series name, a Contour iso-line level, or a density curve set name -- in the line's own color by default, instead of a legend"
+  },
+  {
    "parameter": "showLineLegend",
    "type": "boolean",
    "default": true,
@@ -11415,6 +11500,21 @@
    "description": "Array containing the names of the sets to include"
   },
   {
+   "parameter": "upsetAnnotationPanels",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "Per-intersection annotation panels drawn above the UpSet plot (complex-upset style): array of {type:\"boxplot\"|\"violin\", label, color, height}. label names the variable-level data.z continuous annotation to plot; its values are grouped by intersection membership and summarized as one box/violin per intersection column, sharing the same x-axis as the matrix. A column covered by upsetQueries draws in that query's colour instead of the panel's own color. Never shows the raw per-element data points -- boxplot/violin summaries only."
+  },
+  {
+   "parameter": "upsetAnnotationPanelsRatio",
+   "type": "number|boolean|string",
+   "default": "auto",
+   "options": [
+    "auto"
+   ],
+   "description": "Total height ratio given to the whole top stack (the Size bar plus every upsetAnnotationPanels entry), split evenly across however many bands are in it. \"auto\" (default) reuses upsetMatrixPlotBarRatio as that total, so a chart with no annotation panels (just the Size bar) looks exactly as it did before; with panels, that same total is now shared across Size + each panel instead of going entirely to the Size bar. A number overrides the total instead of upsetMatrixPlotBarRatio, still divided by the band count"
+  },
+  {
    "parameter": "upsetLineSizeFactor",
    "type": "number|boolean",
    "default": 1,
@@ -11445,10 +11545,40 @@
    "description": "Ratio between matrix plot and main bar plot"
   },
   {
+   "parameter": "upsetMaxDegree",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections of degree above this value (0 = no maximum)"
+  },
+  {
+   "parameter": "upsetMaxSize",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections with more than this many elements (0 = no maximum)"
+  },
+  {
+   "parameter": "upsetMinDegree",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections of degree below this value"
+  },
+  {
+   "parameter": "upsetMinSize",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections with fewer than this many elements"
+  },
+  {
    "parameter": "upsetPointSizeFactor",
    "type": "number|boolean",
    "default": 1,
    "description": "Adjust the size of points in matrix plot"
+  },
+  {
+   "parameter": "upsetQueries",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "Highlight sets or intersections: array of {set|intersect, color|fill, onlyComponents} (last match wins). set:name recolors that set's own Sets-bar row; intersect:[names] recolors the matching intersection column. onlyComponents (array, optional) restricts WHERE an intersect query paints: \"intersections_matrix\" (dots + connector line), \"Intersection size\" (the Size/top bar), and/or an upsetAnnotationPanels label to recolor only that panel's box/violin for the column. Omitted entirely means everywhere (matrix + Size bar + every panel)"
   },
   {
    "parameter": "upsetSetsBarColor",
@@ -11473,6 +11603,42 @@
    "type": "string|boolean",
    "default": "rgb(159,159,159)",
    "description": "Color for the row shading in matrix"
+  },
+  {
+   "parameter": "upsetSortIntersections",
+   "type": "string|boolean",
+   "default": "descending",
+   "options": [
+    "descending",
+    "ascending",
+    "none",
+    false
+   ],
+   "description": "Sort order of the intersection columns"
+  },
+  {
+   "parameter": "upsetSortIntersectionsBy",
+   "type": "string|boolean",
+   "default": "cardinality",
+   "options": [
+    "cardinality",
+    "degree",
+    "ratio",
+    false
+   ],
+   "description": "Metric used to order the intersection columns"
+  },
+  {
+   "parameter": "upsetSortSets",
+   "type": "string|boolean",
+   "default": "descending",
+   "options": [
+    "descending",
+    "ascending",
+    "none",
+    false
+   ],
+   "description": "Sort order of the sets by set size"
   },
   {
    "parameter": "useBarnesHutSimulation",

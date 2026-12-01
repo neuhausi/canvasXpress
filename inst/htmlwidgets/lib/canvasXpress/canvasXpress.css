@@ -9819,6 +9819,17 @@ canvas.CanvasXpress {
   background-color: transparent;
   position: relative;
   flex-shrink: 0;
+  /* Clip the view cells to the chart footprint. The inactive cells (DataTable,
+     Customizer, DataFilters) are position:absolute children; an inactive
+     DataTable built by an Escape reset is sized to its content, not to the
+     visible Table view, so with a wide table its box ran thousands of px past
+     the chart. Because it is absolutely positioned that overflow was added to
+     the page's scrollWidth/Height and made the whole page wider/taller than the
+     window (#346). overflow:hidden on the containing block keeps any oversized
+     cell from inflating page scroll; every ACTIVE view is sized to 100% of this
+     container (see activateAndPositionView in viewport.js), so nothing visible
+     is clipped. */
+  overflow: hidden;
   transition: width var(--cx-transition-speed) ease, height var(--cx-transition-speed) ease;
 }
 

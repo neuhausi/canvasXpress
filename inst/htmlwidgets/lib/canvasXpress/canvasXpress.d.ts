@@ -149,7 +149,7 @@ export type CXGraphType =
 
 /**
  * Full chart configuration — one property per parameter in the CanvasXpress
- * config schema (1844 keys). String enums become open literal
+ * config schema (1865 keys). String enums become open literal
  * unions (except `graphType`, which is closed); `@graphTypes` in a key's JSDoc
  * lists the graph types it applies to (absent = all). The index signature keeps
  * obfuscation aliases and any newer key valid. See `CXConfigFor<G>` for the
@@ -1547,6 +1547,12 @@ export interface CXConfig {
    * @default "diamond"
    */
   correlationType?: "diamond" | "circle" | false | (string & {});
+  /**
+   * Draw contour level labels curved along the iso-line, with a gap in the line
+   * @graphTypes Pareto, Heatmap, Scatter2D
+   * @default false
+   */
+  curvedContourLabels?: boolean;
   /**
    * Custom legends : Array of objects [{ size : [], shape : [], shapeColor : [], line : [],
    * lineColor : [], lineStart : [], lineEnd : [], text : [], x : number, y : number, title :
@@ -4687,6 +4693,96 @@ export interface CXConfig {
    */
   lineKey?: Record<string, unknown> | boolean;
   /**
+   * Alignment (or position) for the the curved line-tracing label drawn when showLineLabels is
+   * set, shared by Line series, Contour iso-lines and density curves. Align maps to the
+   * arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and
+   * density curves only; Contour samples several candidate positions per label to avoid
+   * overlap, so Align does not apply there) and Baseline places it above/on/below the line;
+   * Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "left"
+   */
+  lineLabelAlign?: "left" | "center" | "right" | false | (string & {});
+  /**
+   * Baseline (or reference line) for the the curved line-tracing label drawn when
+   * showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align
+   * maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line
+   * series and density curves only; Contour samples several candidate positions per label to
+   * avoid overlap, so Align does not apply there) and Baseline places it above/on/below the
+   * line; Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "top"
+   */
+  lineLabelBaseline?: "top" | "middle" | "bottom" | false | (string & {});
+  /**
+   * Color for the text in the curved line-tracing label drawn when showLineLabels is set,
+   * shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length
+   * position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density
+   * curves only; Contour samples several candidate positions per label to avoid overlap, so
+   * Align does not apply there) and Baseline places it above/on/below the line; Color "auto"
+   * (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "auto"
+   */
+  lineLabelColor?: string | boolean;
+  /**
+   * Font size for the text in the curved line-tracing label drawn when showLineLabels is set,
+   * shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length
+   * position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density
+   * curves only; Contour samples several candidate positions per label to avoid overlap, so
+   * Align does not apply there) and Baseline places it above/on/below the line; Color "auto"
+   * (default) uses the line's own color. Be aware that auto scaling font must be turned off
+   * for this property to take effect. A more convenient way to modify the size is to use the
+   * lineLabelScaleFontFactor
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 16
+   */
+  lineLabelFontSize?: number | boolean;
+  /**
+   * Font style for the the curved line-tracing label drawn when showLineLabels is set, shared
+   * by Line series, Contour iso-lines and density curves. Align maps to the arc-length
+   * position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density
+   * curves only; Contour samples several candidate positions per label to avoid overlap, so
+   * Align does not apply there) and Baseline places it above/on/below the line; Color "auto"
+   * (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "bold"
+   */
+  lineLabelFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
+  /**
+   * Margin to pad or separate the characters in the the curved line-tracing label drawn when
+   * showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align
+   * maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line
+   * series and density curves only; Contour samples several candidate positions per label to
+   * avoid overlap, so Align does not apply there) and Baseline places it above/on/below the
+   * line; Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 5
+   */
+  lineLabelMargin?: number | boolean;
+  /**
+   * Rotation in degrees for the the curved line-tracing label drawn when showLineLabels is
+   * set, shared by Line series, Contour iso-lines and density curves. Align maps to the
+   * arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and
+   * density curves only; Contour samples several candidate positions per label to avoid
+   * overlap, so Align does not apply there) and Baseline places it above/on/below the line;
+   * Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 0
+   */
+  lineLabelRotate?: number | boolean;
+  /**
+   * Scaling factor used to increase or decrease the the curved line-tracing label drawn when
+   * showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align
+   * maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line
+   * series and density curves only; Contour samples several candidate positions per label to
+   * avoid overlap, so Align does not apply there) and Baseline places it above/on/below the
+   * line; Color "auto" (default) uses the line's own color font size in the canvas
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 1
+   */
+  lineLabelScaleFontFactor?: number | boolean;
+  /**
    * Line Patterns used in line visualizations
    * @default ["solid","dotted","dashed","dotdash","longdash","twodash"]
    */
@@ -5311,6 +5407,12 @@ export interface CXConfig {
    * @default false
    */
   moveParentsWithChildren?: boolean;
+  /**
+   * Keep only the top N intersection columns after sorting and filtering (0 = all)
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  nUpSetIntersections?: number | boolean;
   /**
    * Number of sets to draw
    * @graphTypes Heatmap
@@ -7960,6 +8062,14 @@ export interface CXConfig {
    */
   showLineEndLabels?: boolean;
   /**
+   * Draw a curved label tracing a line/polyline (geomtextpath-style): a Line series name, a
+   * Contour iso-line level, or a density curve set name -- in the line's own color by default,
+   * instead of a legend
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  showLineLabels?: boolean;
+  /**
    * Flag to show/hide the legend line
    * @graphTypes Bar, BarLine, Boxplot, Bullet, Cleveland, DotLine … (19 types; see CXGraphTypeKeys)
    * @default true
@@ -9437,6 +9547,29 @@ export interface CXConfig {
    */
   upSetSets?: unknown[] | boolean | string | number;
   /**
+   * Per-intersection annotation panels drawn above the UpSet plot (complex-upset style): array
+   * of {type:"boxplot"|"violin", label, color, height}. label names the variable-level data.z
+   * continuous annotation to plot; its values are grouped by intersection membership and
+   * summarized as one box/violin per intersection column, sharing the same x-axis as the
+   * matrix. A column covered by upsetQueries draws in that query's colour instead of the
+   * panel's own color. Never shows the raw per-element data points -- boxplot/violin summaries
+   * only.
+   * @graphTypes Heatmap
+   * @default []
+   */
+  upsetAnnotationPanels?: unknown[] | boolean | string | number;
+  /**
+   * Total height ratio given to the whole top stack (the Size bar plus every
+   * upsetAnnotationPanels entry), split evenly across however many bands are in it. "auto"
+   * (default) reuses upsetMatrixPlotBarRatio as that total, so a chart with no annotation
+   * panels (just the Size bar) looks exactly as it did before; with panels, that same total is
+   * now shared across Size + each panel instead of going entirely to the Size bar. A number
+   * overrides the total instead of upsetMatrixPlotBarRatio, still divided by the band count
+   * @graphTypes Heatmap
+   * @default "auto"
+   */
+  upsetAnnotationPanelsRatio?: number | boolean | "auto";
+  /**
    * Adjust width of lines in matrix plot
    * @graphTypes Heatmap
    * @default 1
@@ -9467,11 +9600,47 @@ export interface CXConfig {
    */
   upsetMatrixPlotBarRatio?: number | boolean;
   /**
+   * Drop intersections of degree above this value (0 = no maximum)
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMaxDegree?: number | boolean;
+  /**
+   * Drop intersections with more than this many elements (0 = no maximum)
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMaxSize?: number | boolean;
+  /**
+   * Drop intersections of degree below this value
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMinDegree?: number | boolean;
+  /**
+   * Drop intersections with fewer than this many elements
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMinSize?: number | boolean;
+  /**
    * Adjust the size of points in matrix plot
    * @graphTypes Heatmap
    * @default 1
    */
   upsetPointSizeFactor?: number | boolean;
+  /**
+   * Highlight sets or intersections: array of {set|intersect, color|fill, onlyComponents}
+   * (last match wins). set:name recolors that set's own Sets-bar row; intersect:[names]
+   * recolors the matching intersection column. onlyComponents (array, optional) restricts
+   * WHERE an intersect query paints: "intersections_matrix" (dots + connector line),
+   * "Intersection size" (the Size/top bar), and/or an upsetAnnotationPanels label to recolor
+   * only that panel's box/violin for the column. Omitted entirely means everywhere (matrix +
+   * Size bar + every panel)
+   * @graphTypes Heatmap
+   * @default []
+   */
+  upsetQueries?: unknown[] | boolean | string | number;
   /**
    * Color for the set bar plot
    * @graphTypes Heatmap
@@ -9496,6 +9665,24 @@ export interface CXConfig {
    * @default "rgb(159,159,159)"
    */
   upsetShadeColor?: string | boolean;
+  /**
+   * Sort order of the intersection columns
+   * @graphTypes Heatmap
+   * @default "descending"
+   */
+  upsetSortIntersections?: "descending" | "ascending" | "none" | false | (string & {});
+  /**
+   * Metric used to order the intersection columns
+   * @graphTypes Heatmap
+   * @default "cardinality"
+   */
+  upsetSortIntersectionsBy?: "cardinality" | "degree" | "ratio" | false | (string & {});
+  /**
+   * Sort order of the sets by set size
+   * @graphTypes Heatmap
+   * @default "descending"
+   */
+  upsetSortSets?: "descending" | "ascending" | "none" | false | (string & {});
   /**
    * Flag to use Barnes-Hut simulation
    * @graphTypes Network
@@ -11945,6 +12132,7 @@ export type CXKeysContours =
   | "contourPoints"
   | "contourStat"
   | "contourType"
+  | "curvedContourLabels"
   | "isContour"
   | "showContourBands"
   | "showContourDataPoints"
@@ -12732,8 +12920,17 @@ export type CXKeysLineGraphs =
   | "isSlopePlot"
   | "lineDecoration"
   | "lineErrorType"
+  | "lineLabelAlign"
+  | "lineLabelBaseline"
+  | "lineLabelColor"
+  | "lineLabelFontSize"
+  | "lineLabelFontStyle"
+  | "lineLabelMargin"
+  | "lineLabelRotate"
+  | "lineLabelScaleFontFactor"
   | "lineType"
   | "showLineEndLabels"
+  | "showLineLabels"
   | "tension"
   | "tensionSegments";
 /** Config keys in the "Lines" category. */
@@ -13434,18 +13631,29 @@ export type CXKeysTrees =
   | "treeType";
 /** Config keys in the "UpSet Plots" category. */
 export type CXKeysUpSetPlots =
+  | "nUpSetIntersections"
   | "nUpSets"
   | "upSetSets"
+  | "upsetAnnotationPanels"
+  | "upsetAnnotationPanelsRatio"
   | "upsetLineSizeFactor"
   | "upsetMainBarColor"
   | "upsetMatrixColor"
   | "upsetMatrixDotAlpha"
   | "upsetMatrixPlotBarRatio"
+  | "upsetMaxDegree"
+  | "upsetMaxSize"
+  | "upsetMinDegree"
+  | "upsetMinSize"
   | "upsetPointSizeFactor"
+  | "upsetQueries"
   | "upsetSetsBarColor"
   | "upsetSetsBarRatio"
   | "upsetShadeAlpha"
-  | "upsetShadeColor";
+  | "upsetShadeColor"
+  | "upsetSortIntersections"
+  | "upsetSortIntersectionsBy"
+  | "upsetSortSets";
 /** Config keys in the "Variables" category. */
 export type CXKeysVariables =
   | "highlightVar"
