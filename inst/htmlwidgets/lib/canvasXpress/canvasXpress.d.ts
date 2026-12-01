@@ -149,7 +149,7 @@ export type CXGraphType =
 
 /**
  * Full chart configuration — one property per parameter in the CanvasXpress
- * config schema (1834 keys). String enums become open literal
+ * config schema (1844 keys). String enums become open literal
  * unions (except `graphType`, which is closed); `@graphTypes` in a key's JSDoc
  * lists the graph types it applies to (absent = all). The index signature keeps
  * obfuscation aliases and any newer key valid. See `CXConfigFor<G>` for the
@@ -2815,6 +2815,21 @@ export interface CXConfig {
    */
   extendedDOE?: boolean;
   /**
+   * Total height in pixels of the arrowhead for arrow-style genome feature glyphs. 0 (default)
+   * flares the head to about 1.4x the body height, matching gggenes; a value larger than the
+   * feature height makes the head overhang the body by that much
+   * @graphTypes Genome
+   * @default 0
+   */
+  featureArrowheadHeight?: number | boolean;
+  /**
+   * Length in pixels of the arrowhead for arrow-style genome feature glyphs (clamped to the
+   * terminal segment width)
+   * @graphTypes Genome
+   * @default 12
+   */
+  featureArrowheadWidth?: number | boolean;
+  /**
    * Default size in pixels of the coordinates height
    * @graphTypes Genome
    * @default 14
@@ -2844,6 +2859,13 @@ export interface CXConfig {
    * @default 14
    */
   featureHeightDefault?: number | boolean;
+  /**
+   * Flag to draw a gggenes-style fill-by-gene legend (one colour swatch and name per distinct
+   * feature) below the genome feature tracks
+   * @graphTypes Genome
+   * @default false
+   */
+  featureLegend?: boolean;
   /**
    * Alignment (or position) for the feature name
    * @graphTypes Genome
@@ -2923,6 +2945,30 @@ export interface CXConfig {
    */
   featureQualityValues?: boolean;
   /**
+   * Colour scheme for sequence-logo letters
+   * @graphTypes Genome
+   * @default "nucleotide"
+   */
+  featureSeqLogoColorScheme?: "nucleotide" | "nucleotide2" | "chemistry" | "chemistry2" | "hydrophobicity" | "base_pairing" | "clustalx" | "taylor" | "custom" | false | (string & {});
+  /**
+   * Default height in pixels of a sequence-logo track
+   * @graphTypes Genome
+   * @default 60
+   */
+  featureSeqLogoHeight?: number | boolean;
+  /**
+   * Height method for sequence-logo tracks: information content (bits) or probability
+   * @graphTypes Genome
+   * @default "bits"
+   */
+  featureSeqLogoMethod?: "bits" | "probability" | false | (string & {});
+  /**
+   * Flag to show the y-axis (bits/probability scale) on sequence-logo tracks
+   * @graphTypes Genome
+   * @default true
+   */
+  featureSeqLogoShowAxis?: boolean;
+  /**
    * Default size in pixels of the quality height
    * @graphTypes Genome
    * @default 14
@@ -2952,6 +2998,14 @@ export interface CXConfig {
    * @default false
    */
   featureStaggered?: boolean;
+  /**
+   * Render style for genome feature (gene) tracks: box = exon rectangles (default); arrow = an
+   * arrow-capped gene glyph pointing in the transcription direction (gggenes-style gene map).
+   * Can also be set per track or per feature (shape:arrow)
+   * @graphTypes Genome
+   * @default "box"
+   */
+  featureStyle?: "box" | "arrow" | false | (string & {});
   /**
    * Default size in pixels of the trace height
    * @graphTypes Genome
@@ -2987,7 +3041,7 @@ export interface CXConfig {
    * @graphTypes Genome
    * @default "line"
    */
-  featureTypeDefault?: "box" | "bar" | "heatmap" | "sequence" | "triangle" | "line" | false | (string & {});
+  featureTypeDefault?: "box" | "bar" | "heatmap" | "seqlogo" | "sequence" | "triangle" | "line" | false | (string & {});
   /**
    * Default size in pixels of the feature width
    * @graphTypes Genome
@@ -3866,7 +3920,11 @@ export interface CXConfig {
    */
   ideogramChromosome?: string | boolean;
   /**
-   * Chromosome number
+   * Chromosome number to display. The special value "all" renders a whole-genome karyotype:
+   * every chromosome of the assembly as a horizontal ideogram in a grid (one shared
+   * bp-to-pixel scale, so the longest chromosome fills a column and shorter ones are
+   * proportionally shorter). In karyotype mode each track/feature is placed on its chromosome
+   * by a chr field (feature.chr overrides track.chr)
    * @graphTypes Circular, Genome
    * @default "1"
    */
@@ -3883,6 +3941,27 @@ export interface CXConfig {
    * @default 20
    */
   ideogramHeight?: number | boolean;
+  /**
+   * Array of objects used to highlight regions or positions on the ideogram band track. Each
+   * object may define a region box (requires both start and end in genomic coordinates) or a
+   * position marker (requires start or position in genomic coordinates). Recognized keys:
+   * start, end, position, color (fill), outline (border color), opacity (0-1 box fill
+   * transparency), label (tooltip text), group (legend category; markers sharing a group share
+   * a color and appear once in the legend), side (top or bottom marker lane) and shape (marker
+   * shape, triangle by default). Example: [ { start : 41000000, end : 55000000, color :
+   * "rgb(255,0,0)", label : "Region of interest" }, { position : 93500000, group :
+   * "Pathogenic", color : "rgb(214,39,40)" } ]
+   * @graphTypes Circular, Genome
+   * @default []
+   */
+  ideogramHighlights?: unknown[] | boolean | string | number;
+  /**
+   * Number of grid columns when ideogramChromosomeNumber is "all" (whole-genome karyotype). 0
+   * = a single column (all chromosomes stacked). Ignored for a single chromosome
+   * @graphTypes Circular, Genome
+   * @default 0
+   */
+  ideogramLayoutColumns?: number | boolean;
   /**
    * Alignment (or position) for the ideogram segment
    * @graphTypes Circular, Genome
@@ -12349,11 +12428,14 @@ export type CXKeysGenomeBrowser =
   | "wireColor";
 /** Config keys in the "Genome Browser Features" category. */
 export type CXKeysGenomeBrowserFeatures =
+  | "featureArrowheadHeight"
+  | "featureArrowheadWidth"
   | "featureCoordinateHeight"
   | "featureCoordinateShow"
   | "featureDirColor"
   | "featureFillColor"
   | "featureHeightDefault"
+  | "featureLegend"
   | "featureNameAlign"
   | "featureNameBaseline"
   | "featureNameColor"
@@ -12366,11 +12448,16 @@ export type CXKeysGenomeBrowserFeatures =
   | "featureQualityHeight"
   | "featureQualityShow"
   | "featureQualityValues"
+  | "featureSeqLogoColorScheme"
+  | "featureSeqLogoHeight"
+  | "featureSeqLogoMethod"
+  | "featureSeqLogoShowAxis"
   | "featureSignalToNoiseHeight"
   | "featureSignalToNoiseShow"
   | "featureSignalToNoiseValues"
   | "featureSpliceStyle"
   | "featureStaggered"
+  | "featureStyle"
   | "featureTraceHeight"
   | "featureTraceTrim"
   | "featureTracesShow"
@@ -12526,6 +12613,8 @@ export type CXKeysIdeograms =
   | "ideogramChromosomeNumber"
   | "ideogramChromosomePosition"
   | "ideogramHeight"
+  | "ideogramHighlights"
+  | "ideogramLayoutColumns"
   | "ideogramSegmentAlign"
   | "ideogramSegmentBaseline"
   | "ideogramSegmentColor"
