@@ -9819,17 +9819,19 @@ canvas.CanvasXpress {
   background-color: transparent;
   position: relative;
   flex-shrink: 0;
-  /* Clip the view cells to the chart footprint. The inactive cells (DataTable,
-     Customizer, DataFilters) are position:absolute children; an inactive
-     DataTable built by an Escape reset is sized to its content, not to the
-     visible Table view, so with a wide table its box ran thousands of px past
-     the chart. Because it is absolutely positioned that overflow was added to
-     the page's scrollWidth/Height and made the whole page wider/taller than the
-     window (#346). overflow:hidden on the containing block keeps any oversized
-     cell from inflating page scroll; every ACTIVE view is sized to 100% of this
-     container (see activateAndPositionView in viewport.js), so nothing visible
-     is clipped. */
-  overflow: hidden;
+  /* The inactive cells (DataTable, Customizer, DataFilters) are position:absolute
+     children; an inactive DataTable built by an Escape reset is sized to its
+     content, not to the visible Table view, so with a wide table its box ran
+     thousands of px past the chart and inflated the page's scrollWidth/Height,
+     making the whole page wider/taller than the window (#346). The clip that
+     stopped that must NOT live on this container: the .cX-Tooltip layer sits in
+     the ACTIVE Viewer cell inside here, and tooltips are placed within the
+     window (not the chart), so a container-level overflow:hidden also hid the
+     part of a tooltip that fell outside the chart (#350). So keep this visible
+     and clip the oversized INACTIVE cells themselves (see .cX-Container-Cell
+     below); every ACTIVE view is sized to 100% of this container (see
+     activateAndPositionView in viewport.js), so nothing visible is clipped. */
+  overflow: visible;
   transition: width var(--cx-transition-speed) ease, height var(--cx-transition-speed) ease;
 }
 
@@ -9849,6 +9851,17 @@ canvas.CanvasXpress {
   opacity: 0;
   pointer-events: none;
   background: transparent;
+}
+
+/* Clip ONLY the inactive cells to the chart footprint (see .cX-Container, #346
+   and #350). An inactive cell sized to its content (e.g. a wide Escape-reset
+   DataTable) is clamped to the container by max-width/height:100% and its
+   overflow is hidden, so it can no longer inflate page scroll -- while the
+   active Viewer cell keeps overflow visible so its tooltip is not clipped. */
+.cX-Container-Cell:not(.active) {
+  overflow: hidden;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .cX-Container-Cell.active {
