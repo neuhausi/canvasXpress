@@ -1,7 +1,7 @@
 {
- "x-cx-version": "75.8",
+ "x-cx-version": "75.9",
  "generatedBy": "tools/schema/generate-rd.js",
- "count": 1865,
+ "count": 1866,
  "parameters": [
   {
    "parameter": "Rdataset",
@@ -7792,6 +7792,12 @@
     false
    ],
    "description": "Style for some shapes used mainly in boxplot, violin and density plots"
+  },
+  {
+   "parameter": "plugins",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "List of plugin names or same-origin URLs to auto-load and enable"
   },
   {
    "parameter": "preScaleNetwork",
