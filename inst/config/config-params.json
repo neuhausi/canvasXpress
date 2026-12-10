@@ -1,7 +1,7 @@
 {
- "x-cx-version": "76.4",
+ "x-cx-version": "76.5",
  "generatedBy": "tools/schema/generate-rd.js",
- "count": 1866,
+ "count": 1867,
  "parameters": [
   {
    "parameter": "Rdataset",
@@ -3504,6 +3504,12 @@
    "type": "boolean",
    "default": false,
    "description": "Flag to disable mousemove and mouseup in the document"
+  },
+  {
+   "parameter": "disableDoubleClickCustomizer",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to disable opening the customizer when double clicking on an empty area of the canvas. Any user-defined dblclick event still fires"
   },
   {
    "parameter": "disableDrag",

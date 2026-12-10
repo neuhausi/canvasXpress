@@ -149,7 +149,7 @@ export type CXGraphType =
 
 /**
  * Full chart configuration — one property per parameter in the CanvasXpress
- * config schema (1866 keys). String enums become open literal
+ * config schema (1867 keys). String enums become open literal
  * unions (except `graphType`, which is closed); `@graphTypes` in a key's JSDoc
  * lists the graph types it applies to (absent = all). The index signature keeps
  * obfuscation aliases and any newer key valid. See `CXConfigFor<G>` for the
@@ -2646,6 +2646,12 @@ export interface CXConfig {
    * @default false
    */
   disableDocument?: boolean;
+  /**
+   * Flag to disable opening the customizer when double clicking on an empty area of the
+   * canvas. Any user-defined dblclick event still fires
+   * @default false
+   */
+  disableDoubleClickCustomizer?: boolean;
   /**
    * Flag to disable drag events in canvas
    * @default false
@@ -12523,6 +12529,7 @@ export type CXKeysEvents =
   | "disableDataFilters"
   | "disableDataTable"
   | "disableDocument"
+  | "disableDoubleClickCustomizer"
   | "disableDrag"
   | "disableEvents"
   | "disableGrid"
