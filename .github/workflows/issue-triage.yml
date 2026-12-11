@@ -28,7 +28,7 @@ jobs:
     if: ${{ github.event.issue.pull_request == null }}
     steps:
       - name: Checkout (for the triage script)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
         uses: actions/setup-python@v5
