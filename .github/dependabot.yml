@@ -1,0 +1,14 @@
+# Dependabot configuration — https://docs.github.com/code-security/dependabot
+# This is an R (CRAN) package; CRAN dependencies are not supported by Dependabot,
+# so the only applicable ecosystem is the GitHub Actions used by the workflows.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        update-types:
+          - "minor"
+          - "patch"
