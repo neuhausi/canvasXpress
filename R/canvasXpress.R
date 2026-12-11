@@ -35,7 +35,11 @@
 #' @param validate if TRUE, check the config parameters against the CanvasXpress
 #'   parameter catalog and warn on unknown parameters or invalid enumerated values
 #'   (see \code{\link{cxValidateConfig}}) - default = FALSE
-#' @param ... additional parameters passed to canvasXpress
+#' @param ... additional parameters passed to canvasXpress. A \code{prompt}
+#'   passed here reaches the engine's native LLM chat for the chart, except when
+#'   the prompt asks for a "dashboard": then a whole linked dashboard is built
+#'   from the prompt via \code{\link{cx_dashboard}} (any \code{charts},
+#'   \code{publish} or \code{title} are forwarded to it).
 #'
 #' @section Piping Support:
 #'   Piping is supported (both the magrittr '%>%' and native '|>' pipes) when sending an existing
@@ -63,6 +67,19 @@ canvasXpress <- function(data        = NULL,
                          ...) {
     if (destroy) {
         return(htmlwidgets::createWidget("canvasXpress", list()))
+    }
+
+    # Native-prompt dashboard overload: a `prompt` asking for a dashboard builds
+    # a whole linked dashboard via cx_dashboard(); every other prompt falls
+    # through to the engine's native LLM chat (passed into the config below).
+    dots <- list(...)
+    if (!is.null(dots$prompt) && is.character(dots$prompt) &&
+        grepl("dashboard", dots$prompt, ignore.case = TRUE)) {
+        dash_formals <- names(formals(cx_dashboard))
+        extra <- dots[names(dots) %in% dash_formals & names(dots) != "prompt"]
+        result <- do.call(cx_dashboard,
+                          c(list(prompt = dots$prompt, data = data), extra))
+        return(invisible(result$widget))
     }
 
     config <- list(graphType = graphType, isR = TRUE, ...)

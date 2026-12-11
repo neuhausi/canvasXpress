@@ -24,11 +24,13 @@ Imports:
     htmltools,
     httr,
     jsonlite,
+    datasets,
     stats,
     utils
 RoxygenNote: 7.3.3
 Suggests:
     repr,
+    palmerpenguins,
     scales,
     ggalluvial,
     shiny (>= 1.1.0),

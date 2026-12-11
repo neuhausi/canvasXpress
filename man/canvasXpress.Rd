@@ -47,7 +47,11 @@ canvasXpress(
 parameter catalog and warn on unknown parameters or invalid enumerated values
 (see \code{\link{cxValidateConfig}}) - default = FALSE}
 
-\item{...}{additional parameters passed to canvasXpress}
+\item{...}{additional parameters passed to canvasXpress. A \code{prompt}
+passed here reaches the engine's native LLM chat for the chart, except when
+the prompt asks for a "dashboard": then a whole linked dashboard is built
+from the prompt via \code{\link{cx_dashboard}} (any \code{charts},
+\code{publish} or \code{title} are forwarded to it).}
 }
 \value{
 htmlwidgets object
