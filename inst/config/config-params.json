@@ -1,7 +1,7 @@
 {
- "x-cx-version": "76.7",
+ "x-cx-version": "76.8",
  "generatedBy": "tools/schema/generate-rd.js",
- "count": 1867,
+ "count": 1879,
  "parameters": [
   {
    "parameter": "Rdataset",
@@ -3165,6 +3165,17 @@
    "description": "Flag to hide a data value label that does not fit inside its stacked bar segment (showDataValues in Stacked graphs), instead of drawing it over the neighbouring segments"
   },
   {
+   "parameter": "dataValuesPointPosition",
+   "type": "string|boolean",
+   "default": "center",
+   "options": [
+    "center",
+    "outside",
+    false
+   ],
+   "description": "Position for the data values drawn on point marks (lollipop, dotplot, scatter, sina). \"center\" (default) prints the value inside the dot; \"outside\" places it just past the dot, away from the baseline (to the right of a positive horizontal dot, above a positive vertical one)"
+  },
+  {
    "parameter": "dataValuesPosition",
    "type": "string|boolean",
    "default": "outside",
@@ -4555,6 +4566,7 @@
     "QQ",
     "Quantile",
     "Radar",
+    "RadialBar",
     "Ribbon",
     "Ridgeline",
     "Sankey",
@@ -4580,6 +4592,7 @@
     "Violin",
     "Volcano",
     "Venn",
+    "Waffle",
     "Waterfall",
     "WordCloud",
     "StripPlot",
@@ -8302,6 +8315,36 @@
    "type": "boolean",
    "default": false,
    "description": "Flag to transform the values of the ticks in the R axis"
+  },
+  {
+   "parameter": "radialBarHoleRatio",
+   "type": "number|boolean",
+   "default": 0.24,
+   "description": "Radius of the empty centre of a radial bar graph, as a fraction of the outer radius (0 = no hole)"
+  },
+  {
+   "parameter": "radialBarRingGap",
+   "type": "number|boolean",
+   "default": 0.3,
+   "description": "Gap between neighbouring rings in radial bar graphs, as a fraction of the ring width (0 = rings touch)"
+  },
+  {
+   "parameter": "radialBarShowValues",
+   "type": "boolean",
+   "default": true,
+   "description": "Flag to draw each value as a label just past the end of its arc in radial bar graphs"
+  },
+  {
+   "parameter": "radialBarTrackColor",
+   "type": "string|boolean",
+   "default": "rgb(229,232,236)",
+   "description": "Color for the the full-ring track drawn behind each arc in radial bar graphs"
+  },
+  {
+   "parameter": "radialBarValueSuffix",
+   "type": "string|boolean",
+   "default": false,
+   "description": "Text appended to each value label in radial bar graphs (for example \"%\")"
   },
   {
    "parameter": "randomMethod",
@@ -12151,6 +12194,60 @@
    "type": "object|boolean",
    "default": false,
    "description": "Promotes a Volcano chart (Scatter2D of log2 fold-change vs -log10 p-value) by auto-seeding significance cut-off lines: {foldChange: <log2 FC cutoff>, fdr: <p/FDR cutoff on the raw scale>, foldChangeColor, fdrColor, width}. Draws vertical rules at +/- foldChange and a horizontal rule at -log10(fdr) using the scatter decoration path. Omit to keep the plain Volcano alias."
+  },
+  {
+   "parameter": "waffleCellGap",
+   "type": "number|boolean",
+   "default": 0.12,
+   "description": "Gap between neighbouring cells in waffle graphs, as a fraction of the cell pitch (0 = cells touch)"
+  },
+  {
+   "parameter": "waffleCellShape",
+   "type": "string|boolean",
+   "default": "rounded",
+   "options": [
+    "square",
+    "rounded",
+    "circle",
+    false
+   ],
+   "description": "Shape of each cell in waffle graphs; rounded uses roundedPolygonRadius for the corners"
+  },
+  {
+   "parameter": "waffleColumns",
+   "type": "integer|boolean",
+   "default": 10,
+   "description": "Number of columns of cells in waffle graphs (total cells = rows x columns)"
+  },
+  {
+   "parameter": "waffleDirection",
+   "type": "string|boolean",
+   "default": "rows",
+   "options": [
+    "rows",
+    "columns",
+    false
+   ],
+   "description": "Whether waffle graphs fill a whole row or a whole column of cells before moving to the next"
+  },
+  {
+   "parameter": "waffleRows",
+   "type": "integer|boolean",
+   "default": 10,
+   "description": "Number of rows of cells in waffle graphs (total cells = rows x columns)"
+  },
+  {
+   "parameter": "waffleStart",
+   "type": "string|boolean",
+   "default": "topLeft",
+   "options": [
+    "topLeft",
+    "topRight",
+    "bottomLeft",
+    "bottomRight",
+    false
+   ],
+   "description": "Corner of the grid where waffle graphs start filling cells"
   },
   {
    "parameter": "waterfallDecreaseColor",
