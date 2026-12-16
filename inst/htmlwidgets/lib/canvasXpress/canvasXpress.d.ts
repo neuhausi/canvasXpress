@@ -151,7 +151,7 @@ export type CXGraphType =
 
 /**
  * Full chart configuration — one property per parameter in the CanvasXpress
- * config schema (1879 keys). String enums become open literal
+ * config schema (1881 keys). String enums become open literal
  * unions (except `graphType`, which is closed); `@graphTypes` in a key's JSDoc
  * lists the graph types it applies to (absent = all). The index signature keeps
  * obfuscation aliases and any newer key valid. See `CXConfigFor<G>` for the
@@ -278,6 +278,15 @@ export interface CXConfig {
    * @default false
    */
   asDOE?: Record<string, unknown> | boolean;
+  /**
+   * Flag to load a table of rows (a Parquet or delimited text file, or an array of rows) as
+   * plain records instead of reshaping it by column type for the graph type: each row becomes
+   * a variable, the columns named in xAxis and yAxis become the samples, and every other
+   * column becomes an annotation. Set it to show a file in the data table exactly as stored,
+   * or to plot its raw rows when a numeric axis column has blank cells
+   * @default false
+   */
+  asDataFrame?: boolean;
   /**
    * Array containing variable names. Numeric variable data (in rows) to be treated as a sample
    * factor (move from y to x object). This parameter accomplishes the same as the function
@@ -3522,6 +3531,14 @@ export interface CXConfig {
    * @default 1
    */
   guidesWidth?: number | boolean;
+  /**
+   * For a generic (non-AnnData) .h5 file loaded by drag-and-drop or URL, the exact HDF5
+   * dataset path (e.g. "/matrix") to load as the matrix. When unset, the largest 2-D numeric
+   * dataset is used. Ignored for .h5ad (AnnData) files, which load their stored cell embedding
+   * as a Scatter2D, or the /X matrix as a Heatmap when they have none.
+   * @default false
+   */
+  hdf5Path?: string | boolean;
   /**
    * Flag to adjust the color spectrum of the heatmaps when zooming in/out. The full spectrum
    * range will be utilized to cover the selcted cells in the heatmap if the flag is set to
@@ -12682,8 +12699,10 @@ export type CXKeysGanttCharts =
   | "ganttStart";
 /** Config keys in the "General" category. */
 export type CXKeysGeneral =
+  | "asDataFrame"
   | "autoDefaults"
   | "graphType"
+  | "hdf5Path"
   | "theme"
   | "yieldingRender";
 /** Config keys in the "General Attributes" category. */

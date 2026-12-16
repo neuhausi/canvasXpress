@@ -1,7 +1,7 @@
 {
- "x-cx-version": "76.8",
+ "x-cx-version": "76.9",
  "generatedBy": "tools/schema/generate-rd.js",
- "count": 1879,
+ "count": 1881,
  "parameters": [
   {
    "parameter": "Rdataset",
@@ -142,6 +142,12 @@
    "type": "object|boolean",
    "default": false,
    "description": "Object with configurations to create DOE"
+  },
+  {
+   "parameter": "asDataFrame",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to load a table of rows (a Parquet or delimited text file, or an array of rows) as plain records instead of reshaping it by column type for the graph type: each row becomes a variable, the columns named in xAxis and yAxis become the samples, and every other column becomes an annotation. Set it to show a file in the data table exactly as stored, or to plot its raw rows when a numeric axis column has blank cells"
   },
   {
    "parameter": "asSampleFactors",
@@ -4682,6 +4688,12 @@
    "type": "number|boolean",
    "default": 1,
    "description": "Width for the the variables and / or samples in one dimensional graphs and multidimensional heatmaps just for aesthetics"
+  },
+  {
+   "parameter": "hdf5Path",
+   "type": "string|boolean",
+   "default": false,
+   "description": "For a generic (non-AnnData) .h5 file loaded by drag-and-drop or URL, the exact HDF5 dataset path (e.g. \"/matrix\") to load as the matrix. When unset, the largest 2-D numeric dataset is used. Ignored for .h5ad (AnnData) files, which load their stored cell embedding as a Scatter2D, or the /X matrix as a Heatmap when they have none."
   },
   {
    "parameter": "heatmapAutoAdjust",
