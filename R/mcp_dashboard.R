@@ -126,6 +126,12 @@
                      path, httr::status_code(resp), substr(txt, 1, 400)),
              call. = FALSE)
     }
+    # Attach the HTTP status and any Retry-After (seconds) so callers can tell a
+    # 429 throttle apart from a tool-level error and honour the server's backoff.
+    retry_after <- suppressWarnings(as.numeric(httr::headers(resp)[["retry-after"]]))
+    attr(parsed, "cx_status") <- httr::status_code(resp)
+    attr(parsed, "cx_retry_after") <- if (length(retry_after) &&
+                                           is.finite(retry_after)) retry_after else NA_real_
     parsed
 }
 
@@ -147,17 +153,59 @@
     }
     buf <- character(0)
     for (p in seq_len(parts) - 1L) {
+        buf <- c(buf, .cx_fetch_part(server, result_id, p, token = token))
+    }
+    jsonlite::fromJSON(paste0(buf, collapse = ""), simplifyVector = FALSE)
+}
+
+#' Fetch one held-result part, retrying through a rate-limit throttle.
+#' A large result is pulled in many small requests, so a burst can trip the
+#' server's per-minute cap and come back as a 429 (no `result` in the body).
+#' That is transient, so retry it with backoff (honouring Retry-After when the
+#' server sends one) instead of failing the whole dashboard; a genuine
+#' tool-level error (`res$error`) or an exhausted retry budget still stops.
+#' @param server Base URL of the MCP server.
+#' @param result_id The held-result id from suggest.
+#' @param p The 0-based part index to fetch.
+#' @param token Optional bearer token.
+#' @param max_tries Attempts before giving up on a throttled part.
+#' @return The part's text (a character scalar).
+#' @noRd
+.cx_fetch_part <- function(server, result_id, p, token = NULL, max_tries = 5L) {
+    for (try in seq_len(max_tries)) {
         piece <- .cx_mcp_post(server, "/call/get_canvasxpress_dashboard_result",
                               list(result_id = result_id, part = p), token = token)
         res <- piece$result
-        if (is.null(res) || !is.null(res$error)) {
-            stop(sprintf("Fetching dashboard spec part %d failed: %s", p,
-                         if (is.null(res)) "no result" else res$error),
+        if (!is.null(res) && is.null(res$error)) {
+            return(res$text)
+        }
+        # A tool-level error (unknown/expired id) is permanent: stop now.
+        if (!is.null(res) && !is.null(res$error)) {
+            stop(sprintf("Fetching dashboard spec part %d failed: %s", p, res$error),
                  call. = FALSE)
         }
-        buf <- c(buf, res$text)
+        # No `result` in the body: a 429 throttle (or similar transient gap).
+        # Back off and retry unless the budget is spent.
+        if (try >= max_tries) {
+            status <- attr(piece, "cx_status")
+            detail <- if (!is.null(piece$detail)) piece$detail
+                      else if (!is.null(piece$error)) piece$error
+                      else "no result"
+            stop(sprintf(paste0("Fetching dashboard spec part %d failed after %d ",
+                                "tries: %s%s. The dataset is large enough to be ",
+                                "fetched in many pieces and the server is rate-",
+                                "limiting the burst; retry shortly or pass a ",
+                                "smaller/aggregated data.frame."),
+                         p, max_tries, detail,
+                         if (!is.null(status)) sprintf(" (HTTP %s)", status) else ""),
+                 call. = FALSE)
+        }
+        retry_after <- attr(piece, "cx_retry_after")
+        wait <- if (!is.null(retry_after) && is.finite(retry_after) && retry_after > 0)
+                    retry_after else 2^(try - 1L)   # 1, 2, 4, 8 ... seconds
+        Sys.sleep(min(wait, 30))
     }
-    jsonlite::fromJSON(paste0(buf, collapse = ""), simplifyVector = FALSE)
+    character(0)   # unreachable: the loop returns or stops
 }
 
 #' Build a whole linked dashboard from a dataset (deterministic suggest path).
