@@ -61,3 +61,15 @@ test_that("cXdensity14", {
 test_that("cXdensity15", {
     check_ui_test(cXdensity15())
 })
+
+test_that("cXdensity16", {
+    check_ui_test(cXdensity16())
+})
+
+test_that("cXdensity17", {
+    check_ui_test(cXdensity17())
+})
+
+test_that("cXdensity18", {
+    check_ui_test(cXdensity18())
+})

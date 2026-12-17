@@ -9,7 +9,7 @@
 
 RStudio Server (ubuntu 20.04)  
 
-* R 4.5.1
+* R 4.5.3
 
 CircleCI
 
@@ -60,14 +60,8 @@ devtools::check()
 > revdepcheck:: revdep_report_cran()
 ## revdepcheck results
 
-We checked 6 reverse dependencies, comparing R CMD check results across CRAN and dev versions of this package.
+We checked 6 reverse dependencies (5 from CRAN + 1 from Bioconductor), comparing R CMD check results across CRAN and dev versions of this package.
 
  * We saw 0 new problems
- * We failed to check 1 packages
-
-Issues with CRAN packages are summarised below.
-
-### Failed to check
-
-* MAFDash (NA)
+ * We failed to check 0 packages
 ```

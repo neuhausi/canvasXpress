@@ -1,5 +1,5 @@
 Package: canvasXpress
-Version: 1.74.3
+Version: 1.76.0
 Title: Visualization Package for CanvasXpress in R
 Description: Enables creation of visualizations using the CanvasXpress framework
     in R. CanvasXpress is a standalone JavaScript library for reproducible research
@@ -26,7 +26,6 @@ Imports:
     jsonlite,
     stats,
     utils
-RoxygenNote: 7.3.3
 Suggests:
     repr,
     scales,
@@ -54,5 +53,8 @@ Suggests:
     GGally,
     ggpubr,
     ggpattern,
-    ggh4x
+    ggh4x,
+    ggdist,
+    treemapify
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.1

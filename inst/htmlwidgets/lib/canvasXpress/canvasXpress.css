@@ -644,39 +644,39 @@ html[data-site-theme="paper"] {
 }
 
 [data-cx-ui-theme][data-site-theme="paper"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #fffdf9 !important;
-  --cx-ui-surface-alt: #f3eee6 !important;
-  --cx-ui-surface-sunken: #faf7f2 !important;
-  --cx-ui-surface-raised: #fffdf9 !important;
-  --cx-ui-chrome: #fffdf9 !important;
-  --cx-ui-chrome-border: #e4ddd2 !important;
-  --cx-ui-on-chrome: #1f1d1a !important;
-  --cx-ui-chrome-strong: #f3eee6 !important;
-  --cx-ui-on-chrome-strong: #1f1d1a !important;
-  --cx-ui-text: #3b3835 !important;
-  --cx-ui-text-muted: #7a746c !important;
-  --cx-ui-text-subtle: #a39c92 !important;
-  --cx-ui-border: #e4ddd2 !important;
-  --cx-ui-border-subtle: #e4ddd2 !important;
-  --cx-ui-divider: #e4ddd2 !important;
-  --cx-ui-border-accent: #0f766e !important;
-  --cx-ui-accent: #0f766e !important;
-  --cx-ui-accent-strong: #115e59 !important;
-  --cx-ui-accent-hover: #115e59 !important;
-  --cx-ui-accent-tint: rgba(15, 118, 110, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(15, 118, 110, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #0f766e !important;
-  --cx-ui-control-on: #0f766e !important;
-  --cx-ui-active-cell: rgba(15, 118, 110, 0.2) !important;
-  --cx-ui-scrollbar-track: #fffdf9 !important;
-  --cx-ui-scrollbar-track-alt: #f3eee6 !important;
-  --cx-ui-scrollbar-thumb: #d2c9bb !important;
-  --cx-ui-scrollbar-thumb-hover: #a39c92 !important;
-  --cx-ui-dark-accent: #0f766e !important;
-  --cx-ui-dark-accent-strong: #115e59 !important;
-  --cx-ui-dark-accent-tint: rgba(15, 118, 110, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #fffdf9;
+  --cx-ui-surface-alt: #f3eee6;
+  --cx-ui-surface-sunken: #faf7f2;
+  --cx-ui-surface-raised: #fffdf9;
+  --cx-ui-chrome: #fffdf9;
+  --cx-ui-chrome-border: #e4ddd2;
+  --cx-ui-on-chrome: #1f1d1a;
+  --cx-ui-chrome-strong: #f3eee6;
+  --cx-ui-on-chrome-strong: #1f1d1a;
+  --cx-ui-text: #3b3835;
+  --cx-ui-text-muted: #7a746c;
+  --cx-ui-text-subtle: #a39c92;
+  --cx-ui-border: #e4ddd2;
+  --cx-ui-border-subtle: #e4ddd2;
+  --cx-ui-divider: #e4ddd2;
+  --cx-ui-border-accent: #0f766e;
+  --cx-ui-accent: #0f766e;
+  --cx-ui-accent-strong: #115e59;
+  --cx-ui-accent-hover: #115e59;
+  --cx-ui-accent-tint: rgba(15, 118, 110, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(15, 118, 110, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #0f766e;
+  --cx-ui-control-on: #0f766e;
+  --cx-ui-active-cell: rgba(15, 118, 110, 0.2);
+  --cx-ui-scrollbar-track: #fffdf9;
+  --cx-ui-scrollbar-track-alt: #f3eee6;
+  --cx-ui-scrollbar-thumb: #d2c9bb;
+  --cx-ui-scrollbar-thumb-hover: #a39c92;
+  --cx-ui-dark-accent: #0f766e;
+  --cx-ui-dark-accent-strong: #115e59;
+  --cx-ui-dark-accent-tint: rgba(15, 118, 110, 0.2);
 }
 
 html[data-site-theme="paper"][data-cx-ui-theme="dark"],
@@ -802,39 +802,39 @@ html[data-site-theme="slate"] {
 }
 
 [data-cx-ui-theme][data-site-theme="slate"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #eef1f6 !important;
-  --cx-ui-surface-sunken: #f4f6fa !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #e2e8f0 !important;
-  --cx-ui-on-chrome: #0f172a !important;
-  --cx-ui-chrome-strong: #eef1f6 !important;
-  --cx-ui-on-chrome-strong: #0f172a !important;
-  --cx-ui-text: #334155 !important;
-  --cx-ui-text-muted: #64748b !important;
-  --cx-ui-text-subtle: #94a3b8 !important;
-  --cx-ui-border: #e2e8f0 !important;
-  --cx-ui-border-subtle: #e2e8f0 !important;
-  --cx-ui-divider: #e2e8f0 !important;
-  --cx-ui-border-accent: #4f46e5 !important;
-  --cx-ui-accent: #4f46e5 !important;
-  --cx-ui-accent-strong: #4338ca !important;
-  --cx-ui-accent-hover: #4338ca !important;
-  --cx-ui-accent-tint: rgba(79, 70, 229, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(79, 70, 229, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #4f46e5 !important;
-  --cx-ui-control-on: #4f46e5 !important;
-  --cx-ui-active-cell: rgba(79, 70, 229, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #eef1f6 !important;
-  --cx-ui-scrollbar-thumb: #cbd5e1 !important;
-  --cx-ui-scrollbar-thumb-hover: #94a3b8 !important;
-  --cx-ui-dark-accent: #4f46e5 !important;
-  --cx-ui-dark-accent-strong: #4338ca !important;
-  --cx-ui-dark-accent-tint: rgba(79, 70, 229, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #eef1f6;
+  --cx-ui-surface-sunken: #f4f6fa;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #e2e8f0;
+  --cx-ui-on-chrome: #0f172a;
+  --cx-ui-chrome-strong: #eef1f6;
+  --cx-ui-on-chrome-strong: #0f172a;
+  --cx-ui-text: #334155;
+  --cx-ui-text-muted: #64748b;
+  --cx-ui-text-subtle: #94a3b8;
+  --cx-ui-border: #e2e8f0;
+  --cx-ui-border-subtle: #e2e8f0;
+  --cx-ui-divider: #e2e8f0;
+  --cx-ui-border-accent: #4f46e5;
+  --cx-ui-accent: #4f46e5;
+  --cx-ui-accent-strong: #4338ca;
+  --cx-ui-accent-hover: #4338ca;
+  --cx-ui-accent-tint: rgba(79, 70, 229, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(79, 70, 229, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #4f46e5;
+  --cx-ui-control-on: #4f46e5;
+  --cx-ui-active-cell: rgba(79, 70, 229, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #eef1f6;
+  --cx-ui-scrollbar-thumb: #cbd5e1;
+  --cx-ui-scrollbar-thumb-hover: #94a3b8;
+  --cx-ui-dark-accent: #4f46e5;
+  --cx-ui-dark-accent-strong: #4338ca;
+  --cx-ui-dark-accent-tint: rgba(79, 70, 229, 0.2);
 }
 
 html[data-site-theme="slate"][data-cx-ui-theme="dark"],
@@ -960,39 +960,39 @@ html[data-site-theme="mono"] {
 }
 
 [data-cx-ui-theme][data-site-theme="mono"] {
-  --cx-font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #f5f5f5 !important;
-  --cx-ui-surface-sunken: #ffffff !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #111111 !important;
-  --cx-ui-on-chrome: #111111 !important;
-  --cx-ui-chrome-strong: #f5f5f5 !important;
-  --cx-ui-on-chrome-strong: #111111 !important;
-  --cx-ui-text: #222222 !important;
-  --cx-ui-text-muted: #666666 !important;
-  --cx-ui-text-subtle: #999999 !important;
-  --cx-ui-border: #111111 !important;
-  --cx-ui-border-subtle: #111111 !important;
-  --cx-ui-divider: #111111 !important;
-  --cx-ui-border-accent: #111111 !important;
-  --cx-ui-accent: #111111 !important;
-  --cx-ui-accent-strong: #555555 !important;
-  --cx-ui-accent-hover: #555555 !important;
-  --cx-ui-accent-tint: rgba(17, 17, 17, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(17, 17, 17, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #111111 !important;
-  --cx-ui-control-on: #111111 !important;
-  --cx-ui-active-cell: rgba(17, 17, 17, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #f5f5f5 !important;
-  --cx-ui-scrollbar-thumb: #111111 !important;
-  --cx-ui-scrollbar-thumb-hover: #999999 !important;
-  --cx-ui-dark-accent: #111111 !important;
-  --cx-ui-dark-accent-strong: #555555 !important;
-  --cx-ui-dark-accent-tint: rgba(17, 17, 17, 0.2) !important;
+  --cx-font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #f5f5f5;
+  --cx-ui-surface-sunken: #ffffff;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #111111;
+  --cx-ui-on-chrome: #111111;
+  --cx-ui-chrome-strong: #f5f5f5;
+  --cx-ui-on-chrome-strong: #111111;
+  --cx-ui-text: #222222;
+  --cx-ui-text-muted: #666666;
+  --cx-ui-text-subtle: #999999;
+  --cx-ui-border: #111111;
+  --cx-ui-border-subtle: #111111;
+  --cx-ui-divider: #111111;
+  --cx-ui-border-accent: #111111;
+  --cx-ui-accent: #111111;
+  --cx-ui-accent-strong: #555555;
+  --cx-ui-accent-hover: #555555;
+  --cx-ui-accent-tint: rgba(17, 17, 17, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(17, 17, 17, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #111111;
+  --cx-ui-control-on: #111111;
+  --cx-ui-active-cell: rgba(17, 17, 17, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #f5f5f5;
+  --cx-ui-scrollbar-thumb: #111111;
+  --cx-ui-scrollbar-thumb-hover: #999999;
+  --cx-ui-dark-accent: #111111;
+  --cx-ui-dark-accent-strong: #555555;
+  --cx-ui-dark-accent-tint: rgba(17, 17, 17, 0.2);
 }
 
 html[data-site-theme="mono"][data-cx-ui-theme="dark"],
@@ -1118,39 +1118,39 @@ html[data-site-theme="sunrise"] {
 }
 
 [data-cx-ui-theme][data-site-theme="sunrise"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #fff1e2 !important;
-  --cx-ui-surface-sunken: #fff8f0 !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #f2dfcb !important;
-  --cx-ui-on-chrome: #2b2320 !important;
-  --cx-ui-chrome-strong: #fff1e2 !important;
-  --cx-ui-on-chrome-strong: #2b2320 !important;
-  --cx-ui-text: #4a3f36 !important;
-  --cx-ui-text-muted: #8a7b70 !important;
-  --cx-ui-text-subtle: #b3a497 !important;
-  --cx-ui-border: #f2dfcb !important;
-  --cx-ui-border-subtle: #f2dfcb !important;
-  --cx-ui-divider: #f2dfcb !important;
-  --cx-ui-border-accent: #e26e38 !important;
-  --cx-ui-accent: #e26e38 !important;
-  --cx-ui-accent-strong: #c2581f !important;
-  --cx-ui-accent-hover: #c2581f !important;
-  --cx-ui-accent-tint: rgba(226, 110, 56, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(226, 110, 56, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #e26e38 !important;
-  --cx-ui-control-on: #e26e38 !important;
-  --cx-ui-active-cell: rgba(226, 110, 56, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #fff1e2 !important;
-  --cx-ui-scrollbar-thumb: #e6ccb0 !important;
-  --cx-ui-scrollbar-thumb-hover: #b3a497 !important;
-  --cx-ui-dark-accent: #e26e38 !important;
-  --cx-ui-dark-accent-strong: #c2581f !important;
-  --cx-ui-dark-accent-tint: rgba(226, 110, 56, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #fff1e2;
+  --cx-ui-surface-sunken: #fff8f0;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #f2dfcb;
+  --cx-ui-on-chrome: #2b2320;
+  --cx-ui-chrome-strong: #fff1e2;
+  --cx-ui-on-chrome-strong: #2b2320;
+  --cx-ui-text: #4a3f36;
+  --cx-ui-text-muted: #8a7b70;
+  --cx-ui-text-subtle: #b3a497;
+  --cx-ui-border: #f2dfcb;
+  --cx-ui-border-subtle: #f2dfcb;
+  --cx-ui-divider: #f2dfcb;
+  --cx-ui-border-accent: #e26e38;
+  --cx-ui-accent: #e26e38;
+  --cx-ui-accent-strong: #c2581f;
+  --cx-ui-accent-hover: #c2581f;
+  --cx-ui-accent-tint: rgba(226, 110, 56, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(226, 110, 56, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #e26e38;
+  --cx-ui-control-on: #e26e38;
+  --cx-ui-active-cell: rgba(226, 110, 56, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #fff1e2;
+  --cx-ui-scrollbar-thumb: #e6ccb0;
+  --cx-ui-scrollbar-thumb-hover: #b3a497;
+  --cx-ui-dark-accent: #e26e38;
+  --cx-ui-dark-accent-strong: #c2581f;
+  --cx-ui-dark-accent-tint: rgba(226, 110, 56, 0.2);
 }
 
 html[data-site-theme="sunrise"][data-cx-ui-theme="dark"],
@@ -1752,39 +1752,39 @@ html[data-site-theme="cx"] {
 }
 
 [data-cx-ui-theme][data-site-theme="cx"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #f8f9fa !important;
-  --cx-ui-surface-sunken: #f5f5f4 !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #e5e7eb !important;
-  --cx-ui-on-chrome: #2f2f2f !important;
-  --cx-ui-chrome-strong: #f8f9fa !important;
-  --cx-ui-on-chrome-strong: #212529 !important;
-  --cx-ui-text: #495057 !important;
-  --cx-ui-text-muted: #6c757d !important;
-  --cx-ui-text-subtle: #9ca3af !important;
-  --cx-ui-border: #e5e7eb !important;
-  --cx-ui-border-subtle: #e3e3e3 !important;
-  --cx-ui-divider: #e3e3e3 !important;
-  --cx-ui-border-accent: #087ad1 !important;
-  --cx-ui-accent: #087ad1 !important;
-  --cx-ui-accent-strong: #0764ad !important;
-  --cx-ui-accent-hover: #0764ad !important;
-  --cx-ui-accent-tint: rgba(8, 122, 209, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(8, 122, 209, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #087ad1 !important;
-  --cx-ui-control-on: #087ad1 !important;
-  --cx-ui-active-cell: rgba(8, 122, 209, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #f8f9fa !important;
-  --cx-ui-scrollbar-thumb: #dedede !important;
-  --cx-ui-scrollbar-thumb-hover: #9ca3af !important;
-  --cx-ui-dark-accent: #087ad1 !important;
-  --cx-ui-dark-accent-strong: #0764ad !important;
-  --cx-ui-dark-accent-tint: rgba(8, 122, 209, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #f8f9fa;
+  --cx-ui-surface-sunken: #f5f5f4;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #e5e7eb;
+  --cx-ui-on-chrome: #2f2f2f;
+  --cx-ui-chrome-strong: #f8f9fa;
+  --cx-ui-on-chrome-strong: #212529;
+  --cx-ui-text: #495057;
+  --cx-ui-text-muted: #6c757d;
+  --cx-ui-text-subtle: #9ca3af;
+  --cx-ui-border: #e5e7eb;
+  --cx-ui-border-subtle: #e3e3e3;
+  --cx-ui-divider: #e3e3e3;
+  --cx-ui-border-accent: #087ad1;
+  --cx-ui-accent: #087ad1;
+  --cx-ui-accent-strong: #0764ad;
+  --cx-ui-accent-hover: #0764ad;
+  --cx-ui-accent-tint: rgba(8, 122, 209, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(8, 122, 209, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #087ad1;
+  --cx-ui-control-on: #087ad1;
+  --cx-ui-active-cell: rgba(8, 122, 209, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #f8f9fa;
+  --cx-ui-scrollbar-thumb: #dedede;
+  --cx-ui-scrollbar-thumb-hover: #9ca3af;
+  --cx-ui-dark-accent: #087ad1;
+  --cx-ui-dark-accent-strong: #0764ad;
+  --cx-ui-dark-accent-tint: rgba(8, 122, 209, 0.2);
 }
 
 html[data-site-theme="cx"][data-cx-ui-theme="dark"],
@@ -1910,39 +1910,39 @@ html[data-site-theme="bms"] {
 }
 
 [data-cx-ui-theme][data-site-theme="bms"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #f8f9fa !important;
-  --cx-ui-surface-sunken: #f5f5f4 !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #e5e7eb !important;
-  --cx-ui-on-chrome: #2f2f2f !important;
-  --cx-ui-chrome-strong: #f8f9fa !important;
-  --cx-ui-on-chrome-strong: #212529 !important;
-  --cx-ui-text: #495057 !important;
-  --cx-ui-text-muted: #6c757d !important;
-  --cx-ui-text-subtle: #9ca3af !important;
-  --cx-ui-border: #e5e7eb !important;
-  --cx-ui-border-subtle: #e3e3e3 !important;
-  --cx-ui-divider: #e3e3e3 !important;
-  --cx-ui-border-accent: #bf2bff !important;
-  --cx-ui-accent: #bf2bff !important;
-  --cx-ui-accent-strong: #a325da !important;
-  --cx-ui-accent-hover: #a325da !important;
-  --cx-ui-accent-tint: rgba(191, 43, 255, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(191, 43, 255, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #bf2bff !important;
-  --cx-ui-control-on: #bf2bff !important;
-  --cx-ui-active-cell: rgba(191, 43, 255, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #f8f9fa !important;
-  --cx-ui-scrollbar-thumb: #dedede !important;
-  --cx-ui-scrollbar-thumb-hover: #9ca3af !important;
-  --cx-ui-dark-accent: #bf2bff !important;
-  --cx-ui-dark-accent-strong: #a325da !important;
-  --cx-ui-dark-accent-tint: rgba(191, 43, 255, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #f8f9fa;
+  --cx-ui-surface-sunken: #f5f5f4;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #e5e7eb;
+  --cx-ui-on-chrome: #2f2f2f;
+  --cx-ui-chrome-strong: #f8f9fa;
+  --cx-ui-on-chrome-strong: #212529;
+  --cx-ui-text: #495057;
+  --cx-ui-text-muted: #6c757d;
+  --cx-ui-text-subtle: #9ca3af;
+  --cx-ui-border: #e5e7eb;
+  --cx-ui-border-subtle: #e3e3e3;
+  --cx-ui-divider: #e3e3e3;
+  --cx-ui-border-accent: #bf2bff;
+  --cx-ui-accent: #bf2bff;
+  --cx-ui-accent-strong: #a325da;
+  --cx-ui-accent-hover: #a325da;
+  --cx-ui-accent-tint: rgba(191, 43, 255, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(191, 43, 255, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #bf2bff;
+  --cx-ui-control-on: #bf2bff;
+  --cx-ui-active-cell: rgba(191, 43, 255, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #f8f9fa;
+  --cx-ui-scrollbar-thumb: #dedede;
+  --cx-ui-scrollbar-thumb-hover: #9ca3af;
+  --cx-ui-dark-accent: #bf2bff;
+  --cx-ui-dark-accent-strong: #a325da;
+  --cx-ui-dark-accent-tint: rgba(191, 43, 255, 0.2);
 }
 
 html[data-site-theme="bms"][data-cx-ui-theme="dark"],
@@ -2068,39 +2068,39 @@ html[data-site-theme="colorful"] {
 }
 
 [data-cx-ui-theme][data-site-theme="colorful"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #f8f9fa !important;
-  --cx-ui-surface-sunken: #f5f5f4 !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #e5e7eb !important;
-  --cx-ui-on-chrome: #2f2f2f !important;
-  --cx-ui-chrome-strong: #f8f9fa !important;
-  --cx-ui-on-chrome-strong: #212529 !important;
-  --cx-ui-text: #495057 !important;
-  --cx-ui-text-muted: #6c757d !important;
-  --cx-ui-text-subtle: #9ca3af !important;
-  --cx-ui-border: #e5e7eb !important;
-  --cx-ui-border-subtle: #e3e3e3 !important;
-  --cx-ui-divider: #e3e3e3 !important;
-  --cx-ui-border-accent: #1565c0 !important;
-  --cx-ui-accent: #1565c0 !important;
-  --cx-ui-accent-strong: #1256a3 !important;
-  --cx-ui-accent-hover: #1256a3 !important;
-  --cx-ui-accent-tint: rgba(21, 101, 192, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(21, 101, 192, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #1565c0 !important;
-  --cx-ui-control-on: #1565c0 !important;
-  --cx-ui-active-cell: rgba(21, 101, 192, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #f8f9fa !important;
-  --cx-ui-scrollbar-thumb: #dedede !important;
-  --cx-ui-scrollbar-thumb-hover: #9ca3af !important;
-  --cx-ui-dark-accent: #1565c0 !important;
-  --cx-ui-dark-accent-strong: #1256a3 !important;
-  --cx-ui-dark-accent-tint: rgba(21, 101, 192, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #f8f9fa;
+  --cx-ui-surface-sunken: #f5f5f4;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #e5e7eb;
+  --cx-ui-on-chrome: #2f2f2f;
+  --cx-ui-chrome-strong: #f8f9fa;
+  --cx-ui-on-chrome-strong: #212529;
+  --cx-ui-text: #495057;
+  --cx-ui-text-muted: #6c757d;
+  --cx-ui-text-subtle: #9ca3af;
+  --cx-ui-border: #e5e7eb;
+  --cx-ui-border-subtle: #e3e3e3;
+  --cx-ui-divider: #e3e3e3;
+  --cx-ui-border-accent: #1565c0;
+  --cx-ui-accent: #1565c0;
+  --cx-ui-accent-strong: #1256a3;
+  --cx-ui-accent-hover: #1256a3;
+  --cx-ui-accent-tint: rgba(21, 101, 192, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(21, 101, 192, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #1565c0;
+  --cx-ui-control-on: #1565c0;
+  --cx-ui-active-cell: rgba(21, 101, 192, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #f8f9fa;
+  --cx-ui-scrollbar-thumb: #dedede;
+  --cx-ui-scrollbar-thumb-hover: #9ca3af;
+  --cx-ui-dark-accent: #1565c0;
+  --cx-ui-dark-accent-strong: #1256a3;
+  --cx-ui-dark-accent-tint: rgba(21, 101, 192, 0.2);
 }
 
 html[data-site-theme="colorful"][data-cx-ui-theme="dark"],
@@ -2226,39 +2226,39 @@ html[data-site-theme="rdc"] {
 }
 
 [data-cx-ui-theme][data-site-theme="rdc"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #f8f9fa !important;
-  --cx-ui-surface-sunken: #f5f5f4 !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #e5e7eb !important;
-  --cx-ui-on-chrome: #2f2f2f !important;
-  --cx-ui-chrome-strong: #f8f9fa !important;
-  --cx-ui-on-chrome-strong: #212529 !important;
-  --cx-ui-text: #495057 !important;
-  --cx-ui-text-muted: #6c757d !important;
-  --cx-ui-text-subtle: #9ca3af !important;
-  --cx-ui-border: #e5e7eb !important;
-  --cx-ui-border-subtle: #e3e3e3 !important;
-  --cx-ui-divider: #e3e3e3 !important;
-  --cx-ui-border-accent: #7b7b7b !important;
-  --cx-ui-accent: #7b7b7b !important;
-  --cx-ui-accent-strong: #636363 !important;
-  --cx-ui-accent-hover: #636363 !important;
-  --cx-ui-accent-tint: rgba(123, 123, 123, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(123, 123, 123, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #7b7b7b !important;
-  --cx-ui-control-on: #7b7b7b !important;
-  --cx-ui-active-cell: rgba(123, 123, 123, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #f8f9fa !important;
-  --cx-ui-scrollbar-thumb: #dedede !important;
-  --cx-ui-scrollbar-thumb-hover: #9ca3af !important;
-  --cx-ui-dark-accent: #7b7b7b !important;
-  --cx-ui-dark-accent-strong: #636363 !important;
-  --cx-ui-dark-accent-tint: rgba(123, 123, 123, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #f8f9fa;
+  --cx-ui-surface-sunken: #f5f5f4;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #e5e7eb;
+  --cx-ui-on-chrome: #2f2f2f;
+  --cx-ui-chrome-strong: #f8f9fa;
+  --cx-ui-on-chrome-strong: #212529;
+  --cx-ui-text: #495057;
+  --cx-ui-text-muted: #6c757d;
+  --cx-ui-text-subtle: #9ca3af;
+  --cx-ui-border: #e5e7eb;
+  --cx-ui-border-subtle: #e3e3e3;
+  --cx-ui-divider: #e3e3e3;
+  --cx-ui-border-accent: #7b7b7b;
+  --cx-ui-accent: #7b7b7b;
+  --cx-ui-accent-strong: #636363;
+  --cx-ui-accent-hover: #636363;
+  --cx-ui-accent-tint: rgba(123, 123, 123, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(123, 123, 123, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #7b7b7b;
+  --cx-ui-control-on: #7b7b7b;
+  --cx-ui-active-cell: rgba(123, 123, 123, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #f8f9fa;
+  --cx-ui-scrollbar-thumb: #dedede;
+  --cx-ui-scrollbar-thumb-hover: #9ca3af;
+  --cx-ui-dark-accent: #7b7b7b;
+  --cx-ui-dark-accent-strong: #636363;
+  --cx-ui-dark-accent-tint: rgba(123, 123, 123, 0.2);
 }
 
 html[data-site-theme="rdc"][data-cx-ui-theme="dark"],
@@ -2384,39 +2384,39 @@ html[data-site-theme="ngs360"] {
 }
 
 [data-cx-ui-theme][data-site-theme="ngs360"] {
-  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-  --cx-ui-surface: #ffffff !important;
-  --cx-ui-surface-alt: #f8f9fa !important;
-  --cx-ui-surface-sunken: #f5f5f4 !important;
-  --cx-ui-surface-raised: #ffffff !important;
-  --cx-ui-chrome: #ffffff !important;
-  --cx-ui-chrome-border: #e5e7eb !important;
-  --cx-ui-on-chrome: #2f2f2f !important;
-  --cx-ui-chrome-strong: #f8f9fa !important;
-  --cx-ui-on-chrome-strong: #212529 !important;
-  --cx-ui-text: #495057 !important;
-  --cx-ui-text-muted: #6c757d !important;
-  --cx-ui-text-subtle: #9ca3af !important;
-  --cx-ui-border: #e5e7eb !important;
-  --cx-ui-border-subtle: #e3e3e3 !important;
-  --cx-ui-divider: #e3e3e3 !important;
-  --cx-ui-border-accent: #2a6bdc !important;
-  --cx-ui-accent: #2a6bdc !important;
-  --cx-ui-accent-strong: #245bbb !important;
-  --cx-ui-accent-hover: #245bbb !important;
-  --cx-ui-accent-tint: rgba(42, 107, 220, 0.2) !important;
-  --cx-ui-accent-tint-subtle: rgba(42, 107, 220, 0.1) !important;
-  --cx-ui-on-accent: #ffffff !important;
-  --cx-ui-focus: #2a6bdc !important;
-  --cx-ui-control-on: #2a6bdc !important;
-  --cx-ui-active-cell: rgba(42, 107, 220, 0.2) !important;
-  --cx-ui-scrollbar-track: #ffffff !important;
-  --cx-ui-scrollbar-track-alt: #f8f9fa !important;
-  --cx-ui-scrollbar-thumb: #dedede !important;
-  --cx-ui-scrollbar-thumb-hover: #9ca3af !important;
-  --cx-ui-dark-accent: #2a6bdc !important;
-  --cx-ui-dark-accent-strong: #245bbb !important;
-  --cx-ui-dark-accent-tint: rgba(42, 107, 220, 0.2) !important;
+  --cx-font-sans: "Inter UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --cx-ui-surface: #ffffff;
+  --cx-ui-surface-alt: #f8f9fa;
+  --cx-ui-surface-sunken: #f5f5f4;
+  --cx-ui-surface-raised: #ffffff;
+  --cx-ui-chrome: #ffffff;
+  --cx-ui-chrome-border: #e5e7eb;
+  --cx-ui-on-chrome: #2f2f2f;
+  --cx-ui-chrome-strong: #f8f9fa;
+  --cx-ui-on-chrome-strong: #212529;
+  --cx-ui-text: #495057;
+  --cx-ui-text-muted: #6c757d;
+  --cx-ui-text-subtle: #9ca3af;
+  --cx-ui-border: #e5e7eb;
+  --cx-ui-border-subtle: #e3e3e3;
+  --cx-ui-divider: #e3e3e3;
+  --cx-ui-border-accent: #2a6bdc;
+  --cx-ui-accent: #2a6bdc;
+  --cx-ui-accent-strong: #245bbb;
+  --cx-ui-accent-hover: #245bbb;
+  --cx-ui-accent-tint: rgba(42, 107, 220, 0.2);
+  --cx-ui-accent-tint-subtle: rgba(42, 107, 220, 0.1);
+  --cx-ui-on-accent: #ffffff;
+  --cx-ui-focus: #2a6bdc;
+  --cx-ui-control-on: #2a6bdc;
+  --cx-ui-active-cell: rgba(42, 107, 220, 0.2);
+  --cx-ui-scrollbar-track: #ffffff;
+  --cx-ui-scrollbar-track-alt: #f8f9fa;
+  --cx-ui-scrollbar-thumb: #dedede;
+  --cx-ui-scrollbar-thumb-hover: #9ca3af;
+  --cx-ui-dark-accent: #2a6bdc;
+  --cx-ui-dark-accent-strong: #245bbb;
+  --cx-ui-dark-accent-tint: rgba(42, 107, 220, 0.2);
 }
 
 html[data-site-theme="ngs360"][data-cx-ui-theme="dark"],
@@ -6560,7 +6560,10 @@ span.cX-Customizer-SearchCurrent:after {
   overflow: hidden;
   padding: 1px 12px;
   width: 200px;
-  height: 185px;
+  /* Tall enough for the set variant (Password + Re-enter + Update) once the
+     fields are lowered (.cX-Password-Container top:30px) to clear the close icon;
+     the shorter unlock variant overrides this inline in showPaswrdDiv. */
+  height: 205px;
   white-space: nowrap;
   position: relative;
   text-align: left;
@@ -6579,14 +6582,17 @@ span.cX-Customizer-SearchCurrent:after {
 .cX-Password-Container {
   box-sizing: border-box;
   background-color: var(--cx-background-widgets-color, var(--cx-ui-surface));
-  border: 1px var(--cx-border-style) var(--cx-datatable-border-color, var(--cx-ui-border-accent));
-  border-radius: 0px 0px 5px 5px;
+  /* No inner border: the dialog (.cX-Password-Dialog) already frames the widget;
+     a second border here double-framed it. */
+  border: none;
   color: var(--cx-font-color, var(--cx-ui-text));
   display: block;
   left: 0px;
   line-height: 100%;
   position: relative;
-  top: 15px;
+  /* Start the fields below the floated close icon (24px + 5px margin) so the
+     container's background never overlaps/clips the icon's circle. */
+  top: 30px;
   margin-top: 5px;
 }
 
@@ -6599,12 +6605,24 @@ span.cX-Customizer-SearchCurrent:after {
 .cX-Password-Input {
   float: left;
   margin-bottom: 5px;
+  margin-left: 5px;
   padding: 5px;
   border-radius: var(--cx-border-radius);
   border: 1px solid var(--cx-datatable-border-color, var(--cx-ui-border-accent));
   background-color: var(--cx-background-widgets-color, var(--cx-ui-surface));
   color: var(--cx-font-color, var(--cx-ui-text));
-  width: 170px;
+  width: 150px;
+  /* The field is type=search (for the native clear × button); mask the text so
+     it still reads as a password. WebKit/Chromium — the same engines that render
+     the ::-webkit-search-cancel-button clear control below. */
+  -webkit-text-security: disc;
+}
+
+/* The native clear (×) control — appears when the field has text; clicking it
+   empties just that field (pure CSS, no JS). */
+.cX-Password-Input::-webkit-search-cancel-button {
+  -webkit-appearance: searchfield-cancel-button;
+  cursor: pointer;
 }
 
 /*
@@ -6782,6 +6800,12 @@ div.CanvasXpressDragLayout {
   height: 30px !important;
   padding: 3px !important;
   margin: 4px auto !important;
+}
+
+/* The Options graph-type grid (24 types, 4 x 6): larger icons than the other grids */
+.cX-Customizer-Compact .cX-Customizer-RightItemImagesGroup.cX-Customizer-RightItemImagesGroupLarge svg {
+  width: 40px !important;
+  height: 40px !important;
 }
 
 /* Icon-over-label tiles (Sort - getCustomizerRightItem) */
@@ -9666,6 +9690,51 @@ body.has-fullscreen {
   height: var(--base-h);
 }
 
+/* Accessibility: honour prefers-reduced-motion. The HTML chrome reveals and resizes via CSS
+   transitions (the 0.5s toolbar-edge reveal, the container resize on a view/menu change, the
+   wrapper resize, etc.). For a viewer whose OS asks for reduced motion, snap these to their
+   final state instead of animating — no slide / fade / resize. Scoped to the CanvasXpress root
+   so the host page is untouched, and only active when reduced-motion is ON (default users are
+   unaffected). It also makes the widget-chrome regression gate deterministic (that gate runs
+   reducedMotion:'reduce'): with nothing animating, a capture can never land mid-transition.
+   The engine has honoured reduced-motion for CANVAS transitions since 74.0; this extends the
+   same courtesy to the surrounding HTML widgets, which it had missed. */
+/* Motion suppression has TWO triggers that must behave identically:
+   (a) the OS asking for reduced motion — the @media block below;
+   (b) the config switch disableAnimations:true — the engine adds .cX-No-Motion to the cX-DOM
+       root (canvasXpress.viewport.js), handled by the .cX-No-Motion rules below.
+   Each selector is prefixed with .cX-DOM / .cX-No-Motion so it outranks the base rule it cancels
+   by specificity (0,2,0 vs 0,1,0) — no !important, so the UI-consistency ratchet stays flat.
+   Surface 1 = CSS transitions on the HTML chrome; surface 2 = CSS keyframe animations (the
+   magic-effects .magictime carrier: holeIn/holeOut/slideLeft/slideUp). The loading spinner
+   (02-svg.css) is intentionally left running — it is a status indicator, not chrome motion. */
+@media (prefers-reduced-motion: reduce) {
+  .cX-DOM .cX-Toolbar-Edge,
+  .cX-DOM .cX-Wrapper,
+  .cX-DOM .cX-Container,
+  .cX-DOM .cX-Container-Cell,
+  .cX-DOM .CanvasXpress,
+  .cX-DOM .cX-Version-Info-Container {
+    transition: none;
+  }
+  .cX-DOM .magictime {
+    animation: none;
+  }
+}
+
+.cX-No-Motion .cX-Toolbar-Edge,
+.cX-No-Motion .cX-Wrapper,
+.cX-No-Motion .cX-Container,
+.cX-No-Motion .cX-Container-Cell,
+.cX-No-Motion .CanvasXpress,
+.cX-No-Motion .cX-Version-Info-Container {
+  transition: none;
+}
+
+.cX-No-Motion .magictime {
+  animation: none;
+}
+
 .cX-DOM:fullscreen {
   width: 100vw;
   height: 100vh;
@@ -9715,6 +9784,14 @@ body.has-fullscreen {
   transition: width var(--cx-transition-speed) ease, height var(--cx-transition-speed) ease;
 }
 
+/* The touch gesture recognizer (canvasXpress.touch.js) owns pan/pinch on the
+   chart canvas, so disable the browser's own touch behaviors (double-tap zoom,
+   pan) on the canvas only. Scoped to the canvas element so the surrounding
+   page/dashboard container keeps scrolling. */
+canvas.CanvasXpress {
+  touch-action: none;
+}
+
 .cX-Wrapper.fullscreen-mode {
   position: fixed !important;
   top: 0 !important;
@@ -9742,6 +9819,19 @@ body.has-fullscreen {
   background-color: transparent;
   position: relative;
   flex-shrink: 0;
+  /* The inactive cells (DataTable, Customizer, DataFilters) are position:absolute
+     children; an inactive DataTable built by an Escape reset is sized to its
+     content, not to the visible Table view, so with a wide table its box ran
+     thousands of px past the chart and inflated the page's scrollWidth/Height,
+     making the whole page wider/taller than the window (#346). The clip that
+     stopped that must NOT live on this container: the .cX-Tooltip layer sits in
+     the ACTIVE Viewer cell inside here, and tooltips are placed within the
+     window (not the chart), so a container-level overflow:hidden also hid the
+     part of a tooltip that fell outside the chart (#350). So keep this visible
+     and clip the oversized INACTIVE cells themselves (see .cX-Container-Cell
+     below); every ACTIVE view is sized to 100% of this container (see
+     activateAndPositionView in viewport.js), so nothing visible is clipped. */
+  overflow: visible;
   transition: width var(--cx-transition-speed) ease, height var(--cx-transition-speed) ease;
 }
 
@@ -9761,6 +9851,17 @@ body.has-fullscreen {
   opacity: 0;
   pointer-events: none;
   background: transparent;
+}
+
+/* Clip ONLY the inactive cells to the chart footprint (see .cX-Container, #346
+   and #350). An inactive cell sized to its content (e.g. a wide Escape-reset
+   DataTable) is clamped to the container by max-width/height:100% and its
+   overflow is hidden, so it can no longer inflate page scroll -- while the
+   active Viewer cell keeps overflow visible so its tooltip is not clipped. */
+.cX-Container-Cell:not(.active) {
+  overflow: hidden;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 .cX-Container-Cell.active {

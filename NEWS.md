@@ -11,6 +11,9 @@ For detailed information on changes to the stand-alone JavaScript CanvasXpress l
 
 ---
 
+## v1.76.0
+* Updated CanvasXpress JS and CSS libraries to v76.0
+
 ## v1.74.3
 * Updated CanvasXpress JS and CSS libraries to v74.3
 * Updated tests/testing framework

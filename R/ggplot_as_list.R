@@ -639,15 +639,21 @@ gg_resolve_expr_aes <- function(o) {
                    "size", "shape", "alpha", "weight")
   resolve_map <- function(data, mapping) {
     labels <- list()
+    # name -> list(col, quo): the ORIGINAL computed quosure for each aesthetic that
+    # was materialised into a new column, so a caller can re-evaluate the same
+    # expression against a different (inheriting layer's own) data frame.
+    materialized <- list()
     if (is.null(mapping)) {
-      return(list(data = data, mapping = mapping, labels = labels))
+      return(list(data = data, mapping = mapping, labels = labels,
+                  materialized = materialized))
     }
     # A ggmatrix (GGally::ggpairs) subplot, or any layer that inherited no real
     # data frame, arrives here with `data` a waiver/non-frame, so nrow(data) is
     # NULL and `length(val) != nrow(data)` below collapses to NA -> if() crash.
     # Nothing can be materialised against a non-frame, so return it untouched.
     if (!is.data.frame(data) || nrow(data) == 0) {
-      return(list(data = data, mapping = mapping, labels = labels))
+      return(list(data = data, mapping = mapping, labels = labels,
+                  materialized = materialized))
     }
     for (name in names(mapping)) {
       if (!(name %in% process_aes)) {
@@ -683,8 +689,10 @@ gg_resolve_expr_aes <- function(o) {
       data[[col]] <- val
       mapping[[name]] <- rlang::new_quosure(rlang::sym(col), env = rlang::empty_env())
       labels[[name]] <- orig_label
+      materialized[[name]] <- list(col = col, quo = q)
     }
-    list(data = data, mapping = mapping, labels = labels)
+    list(data = data, mapping = mapping, labels = labels,
+         materialized = materialized)
   }
   apply_labels <- function(o, labels) {
     for (name in names(labels)) {
@@ -698,6 +706,44 @@ gg_resolve_expr_aes <- function(o) {
   o$data <- r$data
   o$mapping <- r$mapping
   o <- apply_labels(o, r$labels)
+  # A computed GLOBAL aesthetic (e.g. y = -log10(yvals)) was just materialised into a
+  # new column of o$data and the global mapping repointed at that column. A layer that
+  # INHERITS that aesthetic (inherit.aes != FALSE, and does not override it locally) but
+  # carries its OWN data frame never receives the new column, so ggplot_build evaluates
+  # the renamed symbol against the layer data and errors ("object '<col>' not found") --
+  # e.g. EnhancedVolcano's GeomText label layer inheriting y = -log10(yvals). Evaluate
+  # the SAME original expression against each such layer's own data and add the column
+  # under the same name, on a clone (ggproto layers are reference objects).
+  if (length(r$materialized) > 0) {
+    for (i in seq_along(o$layers)) {
+      ly <- o$layers[[i]]
+      if (isFALSE(ly$inherit.aes) || !(is.data.frame(ly$data) && nrow(ly$data) > 0)) {
+        next
+      }
+      added <- FALSE
+      for (name in names(r$materialized)) {
+        m <- r$materialized[[name]]
+        # A local override of this aesthetic means the layer does not use the global
+        # one, so the materialised column is irrelevant to it.
+        if (!is.null(ly$mapping) && !is.null(ly$mapping[[name]])) {
+          next
+        }
+        if (m$col %in% colnames(ly$data)) {
+          next
+        }
+        val <- tryCatch(rlang::eval_tidy(m$quo, data = ly$data), error = function(e) NULL)
+        if (is.null(val) || length(val) != nrow(ly$data)) {
+          next
+        }
+        if (!added) {
+          o$layers[[i]] <- unserialize(serialize(ly, NULL))
+          ly <- o$layers[[i]]
+          added <- TRUE
+        }
+        o$layers[[i]]$data[[m$col]] <- val
+      }
+    }
+  }
   for (i in seq_along(o$layers)) {
     ly <- o$layers[[i]]
     if (is.null(ly$mapping)) {
@@ -1170,6 +1216,32 @@ gg_treemap_cx <- function(o, bld, layerIndex, target, config) {
   )
 }
 
+# TRUE when a geom_line layer's y cannot be named as a column of the SHARED plot
+# data, so the layer has to be drawn through the geom_segment decoration path.
+#
+# Two cases need it: the layer draws from its own data frame (an overlay such as
+# a theoretical curve), or it maps y to something that is not a column of the
+# plot data (a computed/stage() value).
+#
+# A layer that maps y to a column which DOES live in the plot data is the
+# per-layer-y case -- geom_line(aes(y = y1)) + geom_line(aes(y = y2)) -- and must
+# stay on the per-layer pipeline: the engine matches each layer to its y variable
+# BY NAME (see layer.y === yVar in canvasXpress.cxplot.js), so replacing that name
+# with computed segment values silently drops every layer after the first. That is
+# what turned the per_layer_y fixture into a single x-vs-x line.
+gg_line_needs_segments <- function(o, idx) {
+  ly <- o$layers[[idx]]
+  if (is.data.frame(ly$data) && nrow(ly$data) > 0) {
+    return(TRUE)
+  }
+  ymap <- ly$mapping[["y"]]
+  if (is.null(ymap)) {
+    return(FALSE)
+  }
+  label <- tryCatch(rlang::as_label(ymap), error = function(e) "")
+  !(is.data.frame(o$data) && label %in% names(o$data))
+}
+
 gg_cxplot <- function(o, target, ...) {
 
   config <- list(...)
@@ -1435,9 +1507,7 @@ gg_cxplot <- function(o, target, ...) {
           p$size <- bld$data[[i]]$size
           p$shape <- bld$data[[i]]$shape
         }
-      } else if (l == "GeomLine" &&
-                   (!is.null(o$layers[[i]]$mapping[["y"]]) ||
-                      (is.data.frame(o$layers[[i]]$data) && nrow(o$layers[[i]]$data) > 0))) {
+      } else if (l == "GeomLine" && gg_line_needs_segments(o, i)) {
         # A geom_line whose y is overridden (geom_line(aes(y = pred))) or that
         # draws from its OWN data frame (an overlay such as a theoretical curve)
         # cannot share the main plot's y. Emit its own computed points as segments

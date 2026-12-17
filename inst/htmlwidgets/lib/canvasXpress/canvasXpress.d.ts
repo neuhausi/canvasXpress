@@ -66,7 +66,7 @@ export interface CXEvents {
 export type CXAfterRender = Array<[string, ...unknown[]]>;
 
 /**
- * Every accepted `graphType` (70 values, aliases and internal
+ * Every accepted `graphType` (74 values, aliases and internal
  * render targets included — e.g. "Volcano" renders as "Scatter2D"), so this count
  * exceeds the ~40+ distinct user-facing chart types quoted on the website. This
  * union is CLOSED so a misspelled graph type fails to type-check.
@@ -123,6 +123,7 @@ export type CXGraphType =
   | "Scatter3D"
   | "ScatterBubble2D"
   | "Spaghetti"
+  | "Sparklines"
   | "SPLOM"
   | "Stacked"
   | "StackedLine"
@@ -141,11 +142,14 @@ export type CXGraphType =
   | "Volcano"
   | "Venn"
   | "Waterfall"
-  | "WordCloud";
+  | "WordCloud"
+  | "StripPlot"
+  | "Slope"
+  | "Pyramid";
 
 /**
  * Full chart configuration — one property per parameter in the CanvasXpress
- * config schema (1807 keys). String enums become open literal
+ * config schema (1866 keys). String enums become open literal
  * unions (except `graphType`, which is closed); `@graphTypes` in a key's JSDoc
  * lists the graph types it applies to (absent = all). The index signature keeps
  * obfuscation aliases and any newer key valid. See `CXConfigFor<G>` for the
@@ -201,7 +205,7 @@ export interface CXConfig {
   /**
    * Array containing additional data files to append to networks. Useful for loading KEGG and
    * Wikipatways to decorate the nodes and the edges
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   appendNetworkData?: unknown[] | boolean | string | number;
@@ -277,7 +281,7 @@ export interface CXConfig {
    * factor (move from y to x object). This parameter accomplishes the same as the function
    * switchVarToAnnotation at load time. It can be used in conjunction with the parameter
    * stringSampleFactors to be treated as a string. TO DO: write example
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   asSampleFactors?: unknown[] | boolean | string | number;
@@ -286,7 +290,7 @@ export interface CXConfig {
    * variable factor (move from y to z object). This parameter accomplishes the same as the
    * function switchSmpToAnnotation at load time. It can be used in conjunction with the
    * parameter stringVariableFactors to be treated as a string. TO DO: write example
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   asVariableFactors?: unknown[] | boolean | string | number;
@@ -306,6 +310,19 @@ export interface CXConfig {
    */
   attractiveForceFunction?: "square" | "cubic" | "log" | "pow" | "sqrt" | false | (string & {});
   /**
+   * Flag to apply data-driven presentation defaults automatically: a sign-aware colour
+   * spectrum (sequential ramp for a one-signed colorBy range, diverging when it spans zero), a
+   * proportional time scale for date sample axes of Line/Area plots, a nested size legend for
+   * numeric size channels, a continuous colour spectrum when a chart has more than 16 colour
+   * series, a Viridis sequential ramp for a rank colour series (see colorRankBy), an automatic
+   * switch of a Scatter2D with one categorical and one continuous axis to a jittered strip
+   * plot, the Kaplan-Meier p-value and at-risk table, and the Volcano fold-change / p-value
+   * cut-off lines. Each sub-default is applied only when the user did not set it explicitly,
+   * so explicit config always wins. Default off keeps existing charts byte-identical
+   * @default false
+   */
+  autoDefaults?: boolean;
+  /**
    * Flag to adjust the font size in many visualization. Please be aware that scaling factors
    * can still modify the font size. This flag needs to be false for the text to accept the
    * specified font size
@@ -315,27 +332,27 @@ export interface CXConfig {
   /**
    * Algorithm used to position tick labels on axes. See An Extension of Wilkinson Algorithm
    * for Positioning Tick Labels on Axes. Justin Talbot, Sharon Lin, Pat Hanrahan
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rPretty"
    */
   axisAlgorithm?: "heckbert" | "wilkinson" | "wilkinsonExtended" | "rPretty" | false | (string & {});
   /**
    * Flag to coordinate xAxis and xAxis2 in *-Line combination plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   axisCoordinate?: boolean;
   /**
    * Percentage to extend the values of the data to ensure all the data points are plotted
    * inside and not over the edges of the graph
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0.1
    */
   axisExtension?: number | boolean;
   /**
    * Flag to indicate whether to use loose positioning when using the wilkinson algorithm to
    * position the labels on the axis. There will not be a difference most of the times
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   axisWilkinsonLoose?: boolean;
@@ -714,6 +731,15 @@ export interface CXConfig {
    */
   bubbleOutlineColor?: string | boolean;
   /**
+   * Two colors [belowColor, meetsOrAboveColor] that fill each bullet value bar by attainment
+   * of its target (bulletTargetVarName): below-target bars use the first color,
+   * at-or-above-target bars the second. Empty disables attainment coloring, so bars keep their
+   * normal color. Distinct from bulletTargetVar, which colors the target marker itself
+   * @graphTypes Bullet
+   * @default []
+   */
+  bulletColorByTarget?: unknown[] | boolean | string | number;
+  /**
    * Style for the bullet. "progress" renders a thin rounded rail with a full-axis background
    * track, the sample name captioned above and the value at the rail end
    * @graphTypes Bullet
@@ -923,11 +949,13 @@ export interface CXConfig {
    */
   circularRotate?: number | boolean;
   /**
-   * Orientation to show the sample names
+   * Orientation to show the sample names. perpendicular and circular align the text to each
+   * spoke; horizontal keeps every label upright (the default for radar charts, which reads
+   * like a Vega radar and lets the plot grow)
    * @graphTypes Circular
    * @default "perpendicular"
    */
-  circularSampleLabelOrientation?: "perpendicular" | "circular" | false | (string & {});
+  circularSampleLabelOrientation?: "perpendicular" | "circular" | "horizontal" | false | (string & {});
   /**
    * Position to align the percent and radial axes in circular plot
    * @graphTypes Circular
@@ -1137,7 +1165,7 @@ export interface CXConfig {
   /**
    * Name of a variable annotation or a sample name or the string variable to color the
    * variables
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   colorBy?: string | boolean;
@@ -1145,7 +1173,7 @@ export interface CXConfig {
    * String that identify the object containing a two dimensional array with discrete values
    * used to color data points when drawing a multidimensional Heatmap. It must be located
    * within the data.y object (for example: data.y.data2)
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   colorByData?: string | boolean;
@@ -1165,13 +1193,13 @@ export interface CXConfig {
    * the object. CanvasXpress will handle string and numeric annotation approprietly. However,
    * if an object is specified like that one in number (3) the annotation will be treated as
    * categorical even if the annotation is numeric
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   colorKey?: Record<string, unknown> | boolean;
   /**
    * Name of the variable annotation to color the labels in Scatter2D plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   colorLabelBy?: string | boolean;
@@ -1192,7 +1220,7 @@ export interface CXConfig {
   colorLegendSteps?: "auto" | "proportional" | "equal" | false | (string & {});
   /**
    * Title for the color legend
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   colorLegendTitle?: string | boolean;
@@ -1202,6 +1230,22 @@ export interface CXConfig {
    * @default false
    */
   colorNodeBy?: string | boolean;
+  /**
+   * Flag to automatically extend the colors palette with generated hues instead of wrapping
+   * (colors[i % colors.length]) when a chart needs more series colors than the palette holds.
+   * Applies only when colorScheme is User and colors is still the untouched default palette
+   * @default false
+   */
+  colorPaletteExtend?: boolean;
+  /**
+   * Flag to treat the colour series as an ordinal rank: under autoDefaults, when the user left
+   * colorScheme at its default, the chart is coloured with a Viridis sequential perceptual
+   * ramp (colorScheme ColorSpectrum, colorSpectrum Viridis) following the colour series order,
+   * instead of a qualitative palette. Use for ranked categories whose order carries meaning.
+   * Ignored unless autoDefaults is on
+   * @default false
+   */
+  colorRankBy?: boolean;
   /**
    * Color schemes can be user defined which will take the colors in the color property or one
    * provided in canvasXpress. The order of the colors will be used to sequentially select when
@@ -1220,6 +1264,13 @@ export interface CXConfig {
    * @default ["#4575b4","#91bfdb","#e0f3f8","#ffffbf","#fee090","#fc8d59","#d73027"]
    */
   colorSpectrum?: unknown[] | boolean | string | number;
+  /**
+   * Flag to automatically pick a sequential light-grey to colors[0] ramp instead of the
+   * diverging colorSpectrum when the colorBy data range is one-signed (all positive or all
+   * negative); a range spanning zero keeps using colorSpectrum
+   * @default false
+   */
+  colorSpectrumAuto?: boolean;
   /**
    * Flag to bin the color spectrum based on the colorSpectrumBreaks or the colorSpectrum
    * colors
@@ -1269,7 +1320,7 @@ export interface CXConfig {
   colors?: unknown[] | boolean | string | number;
   /**
    * Name of a variable annotation to color the confidence intervals
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   confidenceBy?: string | boolean;
@@ -1301,20 +1352,20 @@ export interface CXConfig {
   confidenceLevel?: number | boolean;
   /**
    * Name of a variable annotation to connect the variables
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   connectBy?: string | boolean;
   /**
    * Color for the connectBy lines
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(204,204,204)"
    */
   connectByColor?: string | boolean;
   /**
    * Flag to prevent coloring the lines by the connectBy annotation. Usefull when connectBy is
    * used along with colorBy to avoid confusion of colors
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   connectByNoColor?: boolean;
@@ -1323,13 +1374,13 @@ export interface CXConfig {
    * a paired boxplot connector colored by an up/down aesthetic) instead of by the connectBy
    * annotation. Set by the ggplot geom_line-over-boxplot path so a saved chart reloads with
    * the same per-connector colours
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   connectByPointColor?: boolean;
   /**
    * Width for the line of the connectBy line
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 2
    */
   connectByWidth?: number | boolean;
@@ -1338,10 +1389,20 @@ export interface CXConfig {
    * included in the data object. The key of the object is the name of an annotation in the
    * data.x object. A default connect will be assigned to a data point whose value was not
    * included the object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   connectKey?: Record<string, unknown> | boolean;
+  /**
+   * Flag to connect line and area plots across missing (null) data by filling each series.
+   * Interior gaps are linearly interpolated between the defined neighbouring points and
+   * leading or trailing gaps carry the nearest defined value, so the line joins across the gap
+   * and the area does not drop to the baseline instead of leaving a break. Applies to Line,
+   * Area and Streamgraph only
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  connectNullData?: boolean;
   /**
    * URL for the Connectors service. Use your own http://localhost:8300/ or bult-in
    * https://www.canvasxpress.org/connectors/
@@ -1486,6 +1547,12 @@ export interface CXConfig {
    * @default "diamond"
    */
   correlationType?: "diamond" | "circle" | false | (string & {});
+  /**
+   * Draw contour level labels curved along the iso-line, with a gap in the line
+   * @graphTypes Pareto, Heatmap, Scatter2D
+   * @default false
+   */
+  curvedContourLabels?: boolean;
   /**
    * Custom legends : Array of objects [{ size : [], shape : [], shapeColor : [], line : [],
    * lineColor : [], lineStart : [], lineEnd : [], text : [], x : number, y : number, title :
@@ -1650,7 +1717,7 @@ export interface CXConfig {
    * (log2/log10/-log2/-log10/exp2/exp10/sqrt); {op:"arrange", by, desc}; {op:"select",
    * cols:[...]}. Applied left-to-right like the dplyr pipe; mutating the recipe changes the
    * rendered data (generative). Equivalent of dplyr filter/mutate/arrange/select.
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   dataPipeline?: unknown[] | boolean | string | number;
@@ -2230,19 +2297,19 @@ export interface CXConfig {
   dataTableZeroHeader?: string | boolean;
   /**
    * Alignment (or position) for the data labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "center"
    */
   dataTextAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the data labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   dataTextBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in data labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   dataTextColor?: string | boolean;
@@ -2250,31 +2317,31 @@ export interface CXConfig {
    * Font size for the text in data labels. Be aware that auto scaling font must be turned off
    * for this property to take effect. A more convenient way to modify the size is to use the
    * dataTextScaleFontFactor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 10
    */
   dataTextFontSize?: number | boolean;
   /**
    * Font style for the data labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default ""
    */
   dataTextFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the data labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   dataTextMargin?: number | boolean;
   /**
    * Rotation in degrees for the data labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   dataTextRotate?: number | boolean;
   /**
    * Scaling factor used to increase or decrease the data labels font size in the canvas
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   dataTextScaleFontFactor?: number | boolean;
@@ -2329,90 +2396,93 @@ export interface CXConfig {
    * is an object with primary keys like line, range, point, text, marker, or error; and for
    * scatter plots, it is an object with primary keys such as linear, exponential, logarithmic,
    * power, polynomial, nonlinearfit, regression, normal, line, text, label, point, range,
-   * image, or polygon. In the latter two cases, the value for each primary key is an array of
-   * objects, where each object specifies the properties of a decoration, for example, for a
-   * one-dimensional line: {line: [{value: 5, color: "#ff0000", width: 2, label: "Threshold",
-   * align: "right"}]}, or for a scatter plot linear fit: {linear: [{x: 1, y: 2, x2: 3, y2: 4,
-   * color: "#ff0000", width: 2, label: "Threshold", align: "right"}]}
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * segment, image, or polygon. In the latter two cases, the value for each primary key is an
+   * array of objects, where each object specifies the properties of a decoration, for example,
+   * for a one-dimensional line: {line: [{value: 5, color: "#ff0000", width: 2, label:
+   * "Threshold", align: "right"}]}, or for a scatter plot linear fit: {linear: [{x: 1, y: 2,
+   * x2: 3, y2: 4, color: "#ff0000", width: 2, label: "Threshold", align: "right"}]}, or for a
+   * two-point segment (a free-coordinate line from (x,y) to (x2,y2), optionally a capped error
+   * bar with an anchor point): {segment: [{x: 1, y: 2, x2: 1, y2: 4, cap: true, point: true,
+   * color: "#ff0000", width: 2}]}
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default false
    */
   decorations?: Record<string, unknown> | unknown[] | boolean | string | number;
   /**
    * Color for the border in decoration legends background
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "rgb(204,204,204)"
    */
   decorationsBackgroundBorderColor?: string | boolean;
   /**
    * Type of line for the border in decoration legends background
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "solid"
    */
   decorationsBackgroundBorderLineType?: "rect" | "solid" | "spline" | "dotted" | "dashed" | "dotdash" | "longdash" | "twodash" | false | (string & {});
   /**
    * Size for the border line in decoration legends background
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 0.5
    */
   decorationsBackgroundBorderSize?: number | boolean;
   /**
    * Color for the decoration legends background
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "rgba(255,255,255,0)"
    */
   decorationsBackgroundColor?: string | boolean;
   /**
    * Flag to clip decorations to the x,y area of the plot.
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default true
    */
   decorationsClipped?: boolean;
   /**
    * Array of colors used for the decorations. Only applicable to Network graphs
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default []
    */
   decorationsColors?: unknown[] | boolean | string | number;
   /**
    * Length in pixels of the height for the decorations. Only applicable to Network graphs.
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 40
    */
   decorationsHeight?: number | boolean;
   /**
    * Flag to draw decorations after drawing the data. Not applicable to Network graphs
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default true
    */
   decorationsOnTop?: boolean;
   /**
    * Position for the the decorations
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "bottom"
    */
   decorationsPosition?: "topRight" | "right" | "bottomRight" | "bottom" | "bottomLeft" | "left" | "topLeft" | "top" | false | (string & {});
   /**
    * Object to assign properties like color, position, etc. Only applicable to Network graphs
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default {}
    */
   decorationsProperties?: Record<string, unknown> | boolean;
   /**
    * Alignment (or position) for the decoration legends
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "center"
    */
   decorationsTextAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the decoration legends
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   decorationsTextBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in decoration legends
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "rgb(0,0,0)"
    */
   decorationsTextColor?: string | boolean;
@@ -2420,57 +2490,57 @@ export interface CXConfig {
    * Font size for the text in decoration legends. Be aware that auto scaling font must be
    * turned off for this property to take effect. A more convenient way to modify the size is
    * to use the decorationsTextScaleFontFactor
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 10
    */
   decorationsTextFontSize?: number | boolean;
   /**
    * Font style for the decoration legends
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default ""
    */
   decorationsTextFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the decoration legends
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 5
    */
   decorationsTextMargin?: number | boolean;
   /**
    * Rotation in degrees for the decoration legends
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 0
    */
   decorationsTextRotate?: number | boolean;
   /**
    * Scaling factor used to increase or decrease the decoration legends font size in the canvas
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 1
    */
   decorationsTextScaleFontFactor?: number | boolean;
   /**
    * Flag to transform the data in decorations produced in Cxplot. Not applicable to Network
    * graphs
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default true
    */
   decorationsTransform?: boolean;
   /**
    * Transparency for range decorations type only. Also, it is not applicable to Network graphs
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 0.2
    */
   decorationsTransparency?: number | boolean;
   /**
    * Type for the decorations and only applicable to Network graphs. The types stacked and
    * stackedpercent must be two dimensional. Heatmap could be one or two dimensional
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default "bar"
    */
   decorationsType?: "pie" | "bar" | "heatmap" | "stacked" | "stackedpercent" | false | (string & {});
   /**
    * Length in pixels of the width for the decorations. Only applicable to Network graphs.
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default 20
    */
   decorationsWidth?: number | boolean;
@@ -2522,6 +2592,14 @@ export interface CXConfig {
    * @default "normal"
    */
   densityPosition?: "normal" | "stacked" | "filled" | false | (string & {});
+  /**
+   * Master switch that suppresses all motion the way an operating-system
+   * prefers-reduced-motion setting does: HTML chrome transitions and keyframes, the canvas
+   * render tween, and timer-driven reveals all snap to their final state. Default false leaves
+   * every animation intact; set true for motion-free embeds
+   * @default false
+   */
+  disableAnimations?: boolean;
   /**
    * Flag to disable beacon.
    * @default false
@@ -2637,7 +2715,7 @@ export interface CXConfig {
   disableWindow?: boolean;
   /**
    * Name of a sample annotation to dodge the samples of each variable in Bar graphs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   dodgeBy?: string | boolean;
@@ -2662,7 +2740,7 @@ export interface CXConfig {
   /**
    * Flag to show the drill-down breadcrumb strip in the viewport when a drillHierarchy is
    * active and the chart has been drilled. Set false for API-only drill control
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   drillBreadcrumb?: boolean;
@@ -2671,7 +2749,7 @@ export interface CXConfig {
    * defining a drill-down hierarchy. When set, clicking a mark filters to the clicked level
    * value and regroups by the next finer annotation; a breadcrumb walks back. Each entry must
    * be a category in the data.x object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   drillHierarchy?: unknown[] | boolean | string | number;
@@ -2702,32 +2780,32 @@ export interface CXConfig {
   edgeSeparationFactor?: number | boolean;
   /**
    * Utility to create error ellipses in Scatter plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   ellipseBy?: string | boolean;
   /**
    * Color for the error bars in dotplots and barplots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(0,0,0)"
    */
   errorBarsColor?: string | boolean;
   /**
    * Thickness for the error bars in dotplots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 3
    */
   errorBarsThickness?: number | boolean;
   /**
    * Type of error bars
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "confidenceInterval95"
    */
   errorBarsType?: "standardDeviation" | "standardErrorMean" | "confidenceInterval95" | false | (string & {});
   /**
    * Minimum size of the bar in pixels to determine to show or hide error bar ends in the
    * graphs when available
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 2
    */
   errorBarsWidth?: number | boolean;
@@ -2742,6 +2820,21 @@ export interface CXConfig {
    * @default true
    */
   extendedDOE?: boolean;
+  /**
+   * Total height in pixels of the arrowhead for arrow-style genome feature glyphs. 0 (default)
+   * flares the head to about 1.4x the body height, matching gggenes; a value larger than the
+   * feature height makes the head overhang the body by that much
+   * @graphTypes Genome
+   * @default 0
+   */
+  featureArrowheadHeight?: number | boolean;
+  /**
+   * Length in pixels of the arrowhead for arrow-style genome feature glyphs (clamped to the
+   * terminal segment width)
+   * @graphTypes Genome
+   * @default 12
+   */
+  featureArrowheadWidth?: number | boolean;
   /**
    * Default size in pixels of the coordinates height
    * @graphTypes Genome
@@ -2772,6 +2865,13 @@ export interface CXConfig {
    * @default 14
    */
   featureHeightDefault?: number | boolean;
+  /**
+   * Flag to draw a gggenes-style fill-by-gene legend (one colour swatch and name per distinct
+   * feature) below the genome feature tracks
+   * @graphTypes Genome
+   * @default false
+   */
+  featureLegend?: boolean;
   /**
    * Alignment (or position) for the feature name
    * @graphTypes Genome
@@ -2823,6 +2923,16 @@ export interface CXConfig {
    */
   featureNameScaleFontFactor?: number | boolean;
   /**
+   * Array of values that claim the first rows when features are staggered, in the order given.
+   * Each value is matched against a feature id, name or label and against its type, geneType
+   * or biotype, so both named features and whole classes (for example protein_coding) can be
+   * promoted. Features that match nothing keep their position by coordinate, and the rows
+   * beyond subtracksMax are the ones dropped, so this decides what survives a crowded track
+   * @graphTypes Genome
+   * @default []
+   */
+  featurePriority?: unknown[] | boolean | string | number;
+  /**
    * Default size in pixels of the quality height
    * @graphTypes Genome
    * @default 14
@@ -2840,6 +2950,30 @@ export interface CXConfig {
    * @default false
    */
   featureQualityValues?: boolean;
+  /**
+   * Colour scheme for sequence-logo letters
+   * @graphTypes Genome
+   * @default "nucleotide"
+   */
+  featureSeqLogoColorScheme?: "nucleotide" | "nucleotide2" | "chemistry" | "chemistry2" | "hydrophobicity" | "base_pairing" | "clustalx" | "taylor" | "custom" | false | (string & {});
+  /**
+   * Default height in pixels of a sequence-logo track
+   * @graphTypes Genome
+   * @default 60
+   */
+  featureSeqLogoHeight?: number | boolean;
+  /**
+   * Height method for sequence-logo tracks: information content (bits) or probability
+   * @graphTypes Genome
+   * @default "bits"
+   */
+  featureSeqLogoMethod?: "bits" | "probability" | false | (string & {});
+  /**
+   * Flag to show the y-axis (bits/probability scale) on sequence-logo tracks
+   * @graphTypes Genome
+   * @default true
+   */
+  featureSeqLogoShowAxis?: boolean;
   /**
    * Default size in pixels of the quality height
    * @graphTypes Genome
@@ -2870,6 +3004,14 @@ export interface CXConfig {
    * @default false
    */
   featureStaggered?: boolean;
+  /**
+   * Render style for genome feature (gene) tracks: box = exon rectangles (default); arrow = an
+   * arrow-capped gene glyph pointing in the transcription direction (gggenes-style gene map).
+   * Can also be set per track or per feature (shape:arrow)
+   * @graphTypes Genome
+   * @default "box"
+   */
+  featureStyle?: "box" | "arrow" | false | (string & {});
   /**
    * Default size in pixels of the trace height
    * @graphTypes Genome
@@ -2905,7 +3047,7 @@ export interface CXConfig {
    * @graphTypes Genome
    * @default "line"
    */
-  featureTypeDefault?: "box" | "bar" | "heatmap" | "sequence" | "triangle" | "line" | false | (string & {});
+  featureTypeDefault?: "box" | "bar" | "heatmap" | "seqlogo" | "sequence" | "triangle" | "line" | false | (string & {});
   /**
    * Default size in pixels of the feature width
    * @graphTypes Genome
@@ -3214,11 +3356,39 @@ export interface CXConfig {
    */
   genomeResolution?: "low" | "medium" | "high" | false | (string & {});
   /**
-   * Number of ticks in the genome browser
+   * Target number of ticks in the genome browser. The axis algorithm picks round positions
+   * near this count, and labels that would collide are dropped, so the drawn count is
+   * approximate
    * @graphTypes Genome
-   * @default 50
+   * @default 10
    */
   genomeTicks?: number | boolean;
+  /**
+   * Where the genomic axis is drawn. bottom puts it under the whole chart; track puts it
+   * directly under the first dataframe track, so a regional plot reads its coordinates against
+   * the scatter rather than below every annotation track. The axis line itself is drawn when
+   * xAxisLineBottomShow is set, like any other graph type
+   * @graphTypes Genome
+   * @default "bottom"
+   */
+  genomeTicksPosition?: "bottom" | "track" | false | (string & {});
+  /**
+   * Unit the genome browser tick labels are expressed in. bp leaves coordinates as they are;
+   * kb and Mb divide by 1,000 and 1,000,000; auto picks Mb, kb or bp from the size of the
+   * window. Name the unit in the xAxisTitle
+   * @graphTypes Genome
+   * @default "bp"
+   */
+  genomeTicksUnit?: "bp" | "kb" | "Mb" | "auto" | false | (string & {});
+  /**
+   * Fraction of its value range by which a genome track scale is extended BELOW its lowest
+   * value, so data points do not sit on the axis line (0.05 clears them by 5%). The scale
+   * already carries headroom above; the tick values are unchanged, and a track that pins
+   * setMinY is left alone. Per track with trackPadding
+   * @graphTypes Genome
+   * @default 0
+   */
+  genomeTrackPadding?: number | boolean;
   /**
    * Perimeter-axis role for a cell of a native multi-panel matrix (ggmatrix/patchwork):
    * {yAxis:Boolean, xAxis:Boolean} — set by CanvasXpress.matrixHost from the cell (row,col) so
@@ -3261,7 +3431,7 @@ export interface CXConfig {
    * Object to specify custom order for the levels in each grouping. The key of the object is
    * the name of a valid sample or variable annotation included in the data object. The value
    * for element is an array with the levels for the corresponding factor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   groupingFactorLevelsOrder?: Record<string, unknown> | boolean;
@@ -3276,14 +3446,14 @@ export interface CXConfig {
   /**
    * An array that holds the group names used for grouping the data. It must be a category in
    * the data.x object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   groupingFactors?: unknown[] | boolean | string | number;
   /**
    * An array that holds the group names used for grouping the data to hide the labels in the
    * graph. It must be a category in the data.x object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   groupingFactorsLabelsHide?: unknown[] | boolean | string | number;
@@ -3568,13 +3738,13 @@ export interface CXConfig {
   highlightNode?: unknown[] | boolean | string | number;
   /**
    * Name of samples to highlight
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   highlightSmp?: unknown[] | boolean | string | number;
   /**
    * Name of variables to highlight
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   highlightVar?: unknown[] | boolean | string | number;
@@ -3756,7 +3926,11 @@ export interface CXConfig {
    */
   ideogramChromosome?: string | boolean;
   /**
-   * Chromosome number
+   * Chromosome number to display. The special value "all" renders a whole-genome karyotype:
+   * every chromosome of the assembly as a horizontal ideogram in a grid (one shared
+   * bp-to-pixel scale, so the longest chromosome fills a column and shorter ones are
+   * proportionally shorter). In karyotype mode each track/feature is placed on its chromosome
+   * by a chr field (feature.chr overrides track.chr)
    * @graphTypes Circular, Genome
    * @default "1"
    */
@@ -3773,6 +3947,27 @@ export interface CXConfig {
    * @default 20
    */
   ideogramHeight?: number | boolean;
+  /**
+   * Array of objects used to highlight regions or positions on the ideogram band track. Each
+   * object may define a region box (requires both start and end in genomic coordinates) or a
+   * position marker (requires start or position in genomic coordinates). Recognized keys:
+   * start, end, position, color (fill), outline (border color), opacity (0-1 box fill
+   * transparency), label (tooltip text), group (legend category; markers sharing a group share
+   * a color and appear once in the legend), side (top or bottom marker lane) and shape (marker
+   * shape, triangle by default). Example: [ { start : 41000000, end : 55000000, color :
+   * "rgb(255,0,0)", label : "Region of interest" }, { position : 93500000, group :
+   * "Pathogenic", color : "rgb(214,39,40)" } ]
+   * @graphTypes Circular, Genome
+   * @default []
+   */
+  ideogramHighlights?: unknown[] | boolean | string | number;
+  /**
+   * Number of grid columns when ideogramChromosomeNumber is "all" (whole-genome karyotype). 0
+   * = a single column (all chromosomes stacked). Ignored for a single chromosome
+   * @graphTypes Circular, Genome
+   * @default 0
+   */
+  ideogramLayoutColumns?: number | boolean;
   /**
    * Alignment (or position) for the ideogram segment
    * @graphTypes Circular, Genome
@@ -3954,7 +4149,7 @@ export interface CXConfig {
    * Flag to indicate if the data is a time series so there is no need to plot every time
    * interval. It is boolean in one dimensional plots or a string indicating the axis which is
    * timed x, y or z
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   isGraphTime?: boolean;
@@ -3974,6 +4169,13 @@ export interface CXConfig {
    * @default true
    */
   isReproducibleResearch?: boolean;
+  /**
+   * Flag to create a Slope chart (a Line chart emphasising change between two groups, with
+   * end-point value labels)
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  isSlopePlot?: boolean;
   /**
    * Flag to jitter the data points in dotplots, boxplots and scatter2D plots
    * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bullet … (31 types; see CXGraphTypeKeys)
@@ -4061,7 +4263,7 @@ export interface CXConfig {
   kmeansVarClusters?: number | boolean;
   /**
    * Name of the variable annotation to use labels in Scatter2D plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   labelBy?: string | boolean;
@@ -4076,7 +4278,7 @@ export interface CXConfig {
    * properties. Supports flat rule arrays (combined via labelSelectLogic) or recursive nested
    * arrays for complex AND / OR logic. Example: [["x", ">", 5]] or ["AND", ["x", ">", 5],
    * ["y", "<", 0]]
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   labelSelect?: unknown[] | boolean | string | number;
@@ -4459,7 +4661,7 @@ export interface CXConfig {
   legendVerticalJustification?: number | boolean;
   /**
    * Name of a sample annotation to stack the samples of each variable in Line graphs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   lineBy?: string | boolean;
@@ -4486,10 +4688,100 @@ export interface CXConfig {
    * the levels of a Network edge attribute used with lineEdgeBy. The key of the object is a
    * value of the attribute; a default line style will be assigned to any value not included in
    * the object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   lineKey?: Record<string, unknown> | boolean;
+  /**
+   * Alignment (or position) for the the curved line-tracing label drawn when showLineLabels is
+   * set, shared by Line series, Contour iso-lines and density curves. Align maps to the
+   * arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and
+   * density curves only; Contour samples several candidate positions per label to avoid
+   * overlap, so Align does not apply there) and Baseline places it above/on/below the line;
+   * Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "left"
+   */
+  lineLabelAlign?: "left" | "center" | "right" | false | (string & {});
+  /**
+   * Baseline (or reference line) for the the curved line-tracing label drawn when
+   * showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align
+   * maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line
+   * series and density curves only; Contour samples several candidate positions per label to
+   * avoid overlap, so Align does not apply there) and Baseline places it above/on/below the
+   * line; Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "top"
+   */
+  lineLabelBaseline?: "top" | "middle" | "bottom" | false | (string & {});
+  /**
+   * Color for the text in the curved line-tracing label drawn when showLineLabels is set,
+   * shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length
+   * position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density
+   * curves only; Contour samples several candidate positions per label to avoid overlap, so
+   * Align does not apply there) and Baseline places it above/on/below the line; Color "auto"
+   * (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "auto"
+   */
+  lineLabelColor?: string | boolean;
+  /**
+   * Font size for the text in the curved line-tracing label drawn when showLineLabels is set,
+   * shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length
+   * position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density
+   * curves only; Contour samples several candidate positions per label to avoid overlap, so
+   * Align does not apply there) and Baseline places it above/on/below the line; Color "auto"
+   * (default) uses the line's own color. Be aware that auto scaling font must be turned off
+   * for this property to take effect. A more convenient way to modify the size is to use the
+   * lineLabelScaleFontFactor
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 16
+   */
+  lineLabelFontSize?: number | boolean;
+  /**
+   * Font style for the the curved line-tracing label drawn when showLineLabels is set, shared
+   * by Line series, Contour iso-lines and density curves. Align maps to the arc-length
+   * position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density
+   * curves only; Contour samples several candidate positions per label to avoid overlap, so
+   * Align does not apply there) and Baseline places it above/on/below the line; Color "auto"
+   * (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default "bold"
+   */
+  lineLabelFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
+  /**
+   * Margin to pad or separate the characters in the the curved line-tracing label drawn when
+   * showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align
+   * maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line
+   * series and density curves only; Contour samples several candidate positions per label to
+   * avoid overlap, so Align does not apply there) and Baseline places it above/on/below the
+   * line; Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 5
+   */
+  lineLabelMargin?: number | boolean;
+  /**
+   * Rotation in degrees for the the curved line-tracing label drawn when showLineLabels is
+   * set, shared by Line series, Contour iso-lines and density curves. Align maps to the
+   * arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and
+   * density curves only; Contour samples several candidate positions per label to avoid
+   * overlap, so Align does not apply there) and Baseline places it above/on/below the line;
+   * Color "auto" (default) uses the line's own color
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 0
+   */
+  lineLabelRotate?: number | boolean;
+  /**
+   * Scaling factor used to increase or decrease the the curved line-tracing label drawn when
+   * showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align
+   * maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line
+   * series and density curves only; Contour samples several candidate positions per label to
+   * avoid overlap, so Align does not apply there) and Baseline places it above/on/below the
+   * line; Color "auto" (default) uses the line's own color font size in the canvas
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default 1
+   */
+  lineLabelScaleFontFactor?: number | boolean;
   /**
    * Line Patterns used in line visualizations
    * @default ["solid","dotted","dashed","dotdash","longdash","twodash"]
@@ -4670,6 +4962,13 @@ export interface CXConfig {
    */
   manhattanColors?: unknown[] | boolean | string | number;
   /**
+   * Colors for the alternating chromosomes of the bottom (mirrored) track in a Miami plot
+   * (scatterType miami). Defaults distinct from manhattanColors so the two studies read apart
+   * @graphTypes Scatter2D
+   * @default ["rgb(90,90,90)","rgb(70,130,180)"]
+   */
+  manhattanColorsBottom?: unknown[] | boolean | string | number;
+  /**
    * Manhattan contrast color
    * @graphTypes Scatter2D
    * @default "rgba(0,0,0,0.1)"
@@ -4687,6 +4986,14 @@ export interface CXConfig {
    * @default false
    */
   manhattanMarkerLogPValue?: string | boolean;
+  /**
+   * Sample name included in the data.y.smps object used to map to the negative log 10 p value
+   * of the SECOND (bottom) study in a Miami plot (scatterType miami). Required for scatterType
+   * miami
+   * @graphTypes Scatter2D
+   * @default false
+   */
+  manhattanMarkerLogPValueBottom?: string | boolean;
   /**
    * Sample name included in the data.y.smps object used to map to the position in base pairs
    * @graphTypes Scatter2D
@@ -4894,7 +5201,7 @@ export interface CXConfig {
   /**
    * Utility to create dynamic markers in Map. It must have a latitude and longitude metadata
    * too
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   markerBy?: string | boolean;
@@ -4944,7 +5251,7 @@ export interface CXConfig {
   /**
    * Maximum length in characters a sample label or description can have so anything above is
    * truncated
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 25
    */
   maxSmpStringLen?: number | boolean;
@@ -4961,7 +5268,7 @@ export interface CXConfig {
   /**
    * Maximum length in characters a variable label or description can have so anything above is
    * truncated
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 25
    */
   maxVarStringLen?: number | boolean;
@@ -5084,13 +5391,13 @@ export interface CXConfig {
   minTextSize?: number | boolean;
   /**
    * Color for the missing data
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(245,245,245)"
    */
   missingDataColor?: string | boolean;
   /**
    * String value use to specify missing data
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "NA"
    */
   missingDataValue?: string | boolean;
@@ -5101,6 +5408,12 @@ export interface CXConfig {
    */
   moveParentsWithChildren?: boolean;
   /**
+   * Keep only the top N intersection columns after sorting and filtering (0 = all)
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  nUpSetIntersections?: number | boolean;
+  /**
    * Number of sets to draw
    * @graphTypes Heatmap
    * @default 5
@@ -5108,7 +5421,7 @@ export interface CXConfig {
   nUpSets?: number | boolean;
   /**
    * Flag to omit NaN values in log transformation
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   nanOmit?: boolean;
@@ -5411,7 +5724,7 @@ export interface CXConfig {
   /**
    * Sort group keys numerically (type-aware: plain integers, range labels, composite keys)
    * instead of lexicographically
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   numericGroupSort?: boolean;
@@ -5615,7 +5928,7 @@ export interface CXConfig {
   outline3DColor?: string | boolean;
   /**
    * Name of the annotation for the outline when drawing a multidimensional Heatmap
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   outlineBy?: string | boolean;
@@ -5623,7 +5936,7 @@ export interface CXConfig {
    * String that identify the object containing a two dimensional array with values used to
    * color the outline data points when drawing a multidimensional Heatmap. It must be located
    * within the data.y object (for example: data.y.data4)
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   outlineByData?: string | boolean;
@@ -5773,7 +6086,7 @@ export interface CXConfig {
   /**
    * Name of a variable annotation or a sample name or the string variable to pattern the
    * variables. When patternByData is specified patternBy is used for the title in the legend
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   patternBy?: string | boolean;
@@ -5781,7 +6094,7 @@ export interface CXConfig {
    * String that identify the object containing a two dimensional array with values used to
    * pattern the data points when drawing a multidimensional Heatmap. It must be located within
    * the data.y object (for example: data.y.data4)
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   patternByData?: string | boolean;
@@ -5795,7 +6108,7 @@ export interface CXConfig {
    * in the data object. The key of the object is the name of an annotation in the data.x
    * object or the name of an annotation in the data.z object. A default pattern will be
    * assigned to a data point whose value was not included the object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   patternKey?: Record<string, unknown> | boolean;
@@ -5836,7 +6149,7 @@ export interface CXConfig {
   perspectiveFactor?: number | boolean;
   /**
    * Utility to create pie with a sample annotation
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   pieBy?: string | boolean;
@@ -5893,7 +6206,7 @@ export interface CXConfig {
   pieType?: "separated" | "solid" | "parliament" | false | (string & {});
   /**
    * Utility to pivot data with a sample annotation
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   pivotBy?: string | boolean;
@@ -5933,6 +6246,11 @@ export interface CXConfig {
    * @default "default"
    */
   plotStyle?: "default" | "ggplot" | "ggplotSwitched" | "open" | "border" | false | (string & {});
+  /**
+   * List of plugin names or same-origin URLs to auto-load and enable
+   * @default []
+   */
+  plugins?: unknown[] | boolean | string | number;
   /**
    * Flag to prescale or not the network. This is an aesthetic parameter to make the graph look
    * nicer... Sometimes..
@@ -6392,28 +6710,28 @@ export interface CXConfig {
   /**
    * Name of the group used in ratio transformation. Almost private parameters used within the
    * different CanvasXpress UIs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   ratioGroupReference?: string | boolean;
   /**
    * Name of the level used in ratio transformation. Almost private parameters used within the
    * different CanvasXpress UIs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   ratioLevelReference?: string | boolean;
   /**
    * Default index of sample used in ratio transformation. Almost private parameters used
    * within the different CanvasXpress UIs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   ratioReference?: number | boolean;
   /**
    * Name of the sample used in ratio transformation. Almost private parameters used within the
    * different CanvasXpress UIs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   ratioSampleReference?: string | boolean;
@@ -6468,6 +6786,15 @@ export interface CXConfig {
    */
   resizableY?: boolean;
   /**
+   * Opt-in preset that applies sensible narrow-canvas overrides (legend to the bottom,
+   * slightly smaller fonts) through the responsiveRules machinery, so authors do not have to
+   * hand-write responsiveRules for phones or narrow dashboard panels. Matches canvas width
+   * (not device); any explicit responsiveRules win on conflicting keys. Default off, so
+   * existing charts are byte-identical
+   * @default false
+   */
+  responsiveNarrow?: boolean;
+  /**
    * Width-based config overrides applied on render/resize, i.e. [{"maxWidth": 480, "config":
    * {"legendPosition": "bottom", "fontScaleFontFactor": 0.8}}]. A rule matches when the canvas
    * width is <= maxWidth and >= minWidth (either bound optional); later rules win on
@@ -6482,19 +6809,19 @@ export interface CXConfig {
    * annotations are passed then, it will be used as upper and lower confidence intervals.
    * Alternatively it could be a pair of arrays witht the actual data. Works in coordination
    * with the lineBy parameter
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   ribbonBy?: string | unknown[] | boolean | number;
   /**
    * Type of ribbon to create
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "line"
    */
   ribbonByType?: "line" | "area" | false | (string & {});
   /**
    * Utility to create ridgelines in Scatter2D plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   ridgeBy?: string | boolean;
@@ -7274,13 +7601,13 @@ export interface CXConfig {
   setMaxR?: number | boolean;
   /**
    * Set the maximum value for data in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   setMaxX?: number | boolean;
   /**
    * Set the maximum value for data in the second X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   setMaxX2?: number | boolean;
@@ -7304,13 +7631,13 @@ export interface CXConfig {
   setMinR?: number | boolean;
   /**
    * Set the minimum value for data in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   setMinX?: number | boolean;
   /**
    * Set the minimum value for data in the second X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   setMinX2?: number | boolean;
@@ -7328,7 +7655,7 @@ export interface CXConfig {
   setMinZ?: number | boolean;
   /**
    * Set the maximum value allowed to pann the data in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   setPanningMaxX?: number | boolean;
@@ -7340,7 +7667,7 @@ export interface CXConfig {
   setPanningMaxY?: number | boolean;
   /**
    * Set the minimum value allowed to pann the data in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   setPanningMinX?: number | boolean;
@@ -7397,14 +7724,14 @@ export interface CXConfig {
   /**
    * Name of a variable annotation or a sample name or the string variable to shape the
    * variables. When shapeByData is specified shapeBy is used for the title in the legend
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   shapeBy?: string | boolean;
   /**
    * Flag to use pie shapes with continuous data as opposed to by binning the data and show
    * regular shapes
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   shapeByContinuous?: boolean;
@@ -7412,14 +7739,14 @@ export interface CXConfig {
    * String that identify the object containing a two dimensional array with values used to
    * shape data points when drawing a multidimensional Heatmap. It must be located within the
    * data.y object (for example: data.y.data2)
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   shapeByData?: string | boolean;
   /**
    * String that identify the shape to use in regular and multidimensional heatmaps.
    * shapeByData will take precedence over this property
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   shapeByShape?: string | boolean;
@@ -7428,13 +7755,13 @@ export interface CXConfig {
    * the data object. The key of the object is the name of an annotation in the data.x object
    * or the name of an annotation in the data.z object. A default shape will be assigned to a
    * data point whose value was not included the object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   shapeKey?: Record<string, unknown> | boolean;
   /**
    * Title for the shape legend
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   shapeLegendTitle?: string | boolean;
@@ -7580,25 +7907,25 @@ export interface CXConfig {
   showDataValues?: boolean;
   /**
    * Flag to show/hide the decorations
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default true
    */
   showDecorations?: boolean;
   /**
    * Flag to show/hide the the decoration legends border
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default false
    */
   showDecorationsBorder?: boolean;
   /**
    * Flag to show/hide the decoration legends
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default true
    */
   showDecorationsLegend?: boolean;
   /**
    * Flag to show/hide the error bars in graphs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   showErrorBars?: boolean;
@@ -7740,6 +8067,14 @@ export interface CXConfig {
    */
   showLineEndLabels?: boolean;
   /**
+   * Draw a curved label tracing a line/polyline (geomtextpath-style): a Line series name, a
+   * Contour iso-line level, or a density curve set name -- in the line's own color by default,
+   * instead of a legend
+   * @graphTypes Area, AreaLine, BarLine, DotLine, Line, ParallelCoordinates … (9 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  showLineLabels?: boolean;
+  /**
    * Flag to show/hide the legend line
    * @graphTypes Bar, BarLine, Boxplot, Bullet, Cleveland, DotLine … (19 types; see CXGraphTypeKeys)
    * @default true
@@ -7874,7 +8209,7 @@ export interface CXConfig {
   showSampleLegend?: boolean;
   /**
    * Flag to show/hide the sample names
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   showSampleNames?: boolean;
@@ -7954,7 +8289,7 @@ export interface CXConfig {
    * Opt-in flag to render the statInference block (pairwise significance brackets +
    * p-value/stars) on one-dimensional group charts (Boxplot, Violin, Bar). Off by default so
    * non-stat charts are unaffected.
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default false
    */
   showStatInference?: boolean;
@@ -8001,7 +8336,7 @@ export interface CXConfig {
   showVariableLegend?: boolean;
   /**
    * Flag to show/hide the variable names
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   showVariableNames?: boolean;
@@ -8037,13 +8372,13 @@ export interface CXConfig {
   /**
    * Name of a variable annotation or a sample name or the string variable to size the
    * variables. When sizeByData is specified sizeBy is used for the title in the legend
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sizeBy?: string | boolean;
   /**
    * Flag to show the size data continuously as opposed to by binning the sizes
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sizeByContinuous?: boolean;
@@ -8051,7 +8386,7 @@ export interface CXConfig {
    * String that identify the object containing a two dimensional array with values used to
    * size data points when drawing a multidimensional Heatmap. It must be located within the
    * data.y object (for example: data.y.data3)
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sizeByData?: string | boolean;
@@ -8066,13 +8401,13 @@ export interface CXConfig {
    * the data object. The key of the object is the name of an annotation in the data.x object
    * or the name of an annotation in the data.z object. A default size will be assigned to a
    * data point whose value was not included the object
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sizeKey?: Record<string, unknown> | boolean;
   /**
    * Name of the variable annotation to size the labels in Scatter2D plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sizeLabelBy?: string | boolean;
@@ -8087,7 +8422,7 @@ export interface CXConfig {
   sizeLegendNested?: boolean;
   /**
    * Title for the size legend
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sizeLegendTitle?: string | boolean;
@@ -8148,35 +8483,63 @@ export interface CXConfig {
   /**
    * Color for the DEPRECATED (use highlightColor): color for highlighted samples; inherits
    * highlightColor when not set
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   smpHighlightColor?: string | boolean;
   /**
    * Flag to use best position for sample labels depending on the location of them. It will
    * align them right when placed in the left of the graphs and viceversa
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   smpLabelAutoAlignPosition?: boolean;
   /**
+   * Flag to relabel the drawn date sample labels hierarchically on a one dimensional
+   * categorical sample axis: the year at its first shown occurrence and the short month name
+   * otherwise, the way a time axis reads. Unlike smpLabelTimeAuto it does not move the labels
+   * to nice calendar boundaries -- placement stays driven by smpLabelInterval -- so it suits
+   * bar charts, which keep a label on every n-th bar. Ignored when the sample names are not
+   * dates or when isGraphTime is set
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  smpLabelDateAuto?: boolean;
+  /**
    * Flag to use images as sample labels when possible
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   smpLabelImage?: boolean;
   /**
    * Flag to use round images as sample labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   smpLabelImageRound?: boolean;
   /**
    * Interval for the sample labels in one dimensional and circular plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   smpLabelInterval?: number | boolean;
+  /**
+   * Flag to pick the sample label draw interval from the available band width instead of a
+   * fixed smpLabelInterval, thinning crowded sample-axis labels so neighbouring labels no
+   * longer overlap. Ignored when smpLabelInterval is set above 1
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  smpLabelIntervalAuto?: boolean;
+  /**
+   * Flag to auto-select a readable set of date/time sample labels at nice calendar boundaries
+   * (years, quarters, months) on an evenly-spaced categorical sample axis in one dimensional
+   * plots, the way a time axis selects ticks, without repositioning the points. Ignored when
+   * the sample names are not dates or when isGraphTime is set
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  smpLabelTimeAuto?: boolean;
   /**
    * Object to assign properties of the sample overlays. The key should be a valid sample
    * annotation (metadata) and the value and object with properties like: type, color,
@@ -8199,19 +8562,19 @@ export interface CXConfig {
   smpOverlaysLegendColumns?: number | boolean;
   /**
    * Alignment (or position) for the sample labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "right"
    */
   smpTextAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the sample labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   smpTextBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in sample labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(77,77,77)"
    */
   smpTextColor?: string | boolean;
@@ -8219,25 +8582,25 @@ export interface CXConfig {
    * Font size for the text in sample labels. Be aware that auto scaling font must be turned
    * off for this property to take effect. A more convenient way to modify the size is to use
    * the smpTextScaleFontFactor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 10
    */
   smpTextFontSize?: number | boolean;
   /**
    * Font style for the sample labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default ""
    */
   smpTextFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the sample labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   smpTextMargin?: number | boolean;
   /**
    * Rotation in degrees for the sample labels
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   smpTextRotate?: number | boolean;
@@ -8245,37 +8608,47 @@ export interface CXConfig {
    * Flag to automatically keep the sample (or grouping-factor) labels of vertical
    * one-dimensional plots horizontal when the longest label fits its band, falling back to
    * smpTextRotate otherwise. Re-evaluated on resize
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   smpTextRotateAuto?: boolean;
   /**
    * Scaling factor used to increase or decrease the sample labels font size in the canvas
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   smpTextScaleFontFactor?: number | boolean;
   /**
+   * Flag to position the sample axis of Line and Area plots on a proportional time scale when
+   * the sample names are dates, so each point sits at its real date (uneven calendar gaps
+   * render as uneven pixel gaps) instead of at an evenly-spaced categorical slot. Combine with
+   * smpLabelTimeAuto for evenly-spaced date labels. Ignored for other graph types, for
+   * non-date samples, or when isGraphTime is set
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  smpTimeScale?: boolean;
+  /**
    * Title for the sample axis in one dimensional plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   smpTitle?: string | boolean;
   /**
    * Alignment (or position) for the sample title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "center"
    */
   smpTitleAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the sample title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   smpTitleBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in sample title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(0,0,0)"
    */
   smpTitleColor?: string | boolean;
@@ -8283,13 +8656,13 @@ export interface CXConfig {
    * Font size for the text in sample title. Be aware that auto scaling font must be turned off
    * for this property to take effect. A more convenient way to modify the size is to use the
    * smpTitleScaleFontFactor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 10
    */
   smpTitleFontSize?: number | boolean;
   /**
    * Font style for the sample title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default ""
    */
   smpTitleFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
@@ -8301,26 +8674,36 @@ export interface CXConfig {
   smpTitleLabelPosition?: "left" | "right" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the sample title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   smpTitleMargin?: number | boolean;
   /**
    * Rotation in degrees for the sample title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   smpTitleRotate?: number | boolean;
   /**
    * Scaling factor used to increase or decrease the sample title font size in the canvas
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   smpTitleScaleFontFactor?: number | boolean;
   /**
+   * Flag to position the sample axis of Line and Area plots on a proportional numeric scale
+   * when the sample names are numbers, so each point sits at its real value (uneven numeric
+   * gaps render as uneven pixel gaps) and the axis is labelled with nice round ticks instead
+   * of printing every sample name at an evenly-spaced categorical slot. Ignored for other
+   * graph types, for non-numeric samples, or when isGraphTime is set
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  smpValueScale?: boolean;
+  /**
    * Flag to use case sensitive in ascii sorting. Almost private parameters used within the
    * different CanvasXpress UIs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sortCaseSensitive?: boolean;
@@ -8337,26 +8720,26 @@ export interface CXConfig {
    * Sort the samples by the value of the Variable1 [ [cat, smp, samples] ] : Sort the samples
    * by their name. Important!!!! This parameter will clean the data and remove any variables
    * not used in the dataset at load time
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   sortData?: unknown[] | boolean | string | number;
   /**
    * Default direction for data sorting. Almost private parameters used within the different
    * CanvasXpress UIs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "ascending"
    */
   sortDir?: "ascending" | "descending" | false | (string & {});
   /**
    * Flag to include empty groups when sorting
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   sortIncludeEmpty?: boolean;
   /**
    * Sort the name of the groups after sample grouping.
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   sortOnGrouping?: string | boolean;
@@ -8372,6 +8755,34 @@ export interface CXConfig {
    * @default false
    */
   sourceUrl?: string | boolean;
+  /**
+   * Value label at the right edge of each Sparklines strip: none, the series mean, median, or
+   * last value. Mirrors a sparkline table summary column as a per-panel annotation.
+   * @graphTypes Bin, Binplot, Bump, CDF, Contour, Density … (22 types; see CXGraphTypeKeys)
+   * @default "none"
+   */
+  sparklineAggregate?: "none" | "mean" | "median" | "last" | false | (string & {});
+  /**
+   * Reference line drawn behind each Sparklines strip: none, the series mean, the series
+   * median, or a true zero baseline. Each rule is scoped to its own panel.
+   * @graphTypes Bin, Binplot, Bump, CDF, Contour, Density … (22 types; see CXGraphTypeKeys)
+   * @default "none"
+   */
+  sparklineBaseline?: "none" | "mean" | "median" | "zero" | false | (string & {});
+  /**
+   * Emphasis dots on each Sparklines strip: none, the first and last points (endpoints), the
+   * lowest and highest points (minmax), or all of them.
+   * @graphTypes Bin, Binplot, Bump, CDF, Contour, Density … (22 types; see CXGraphTypeKeys)
+   * @default "none"
+   */
+  sparklineMarkers?: "none" | "endpoints" | "minmax" | "all" | false | (string & {});
+  /**
+   * Mark used for each Sparklines strip: a trend line, bars, a filled area, or a win/loss row
+   * of equal-height up/down bars.
+   * @graphTypes Bin, Binplot, Bump, CDF, Contour, Density … (22 types; see CXGraphTypeKeys)
+   * @default "line"
+   */
+  sparklineType?: "line" | "bar" | "area" | "winloss" | false | (string & {});
   /**
    * Factor (in the x data object) used to split the samples ala split in a complex heatmap.
    * Unlike segregateSamplesBy, the split keeps a single full-width plot and only inserts a
@@ -8394,14 +8805,14 @@ export interface CXConfig {
   splitVariablesBy?: string | boolean;
   /**
    * Name of a sample annotation to stack the samples of each variable in Bar graphs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   stackBy?: string | boolean;
   /**
    * Type of Standard Deviation. biased uses n as denominator and unbiased uses (n - 1) as
    * denominator where n is the number of values
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "unbiased"
    */
   standardDeviationType?: "biased" | "unbiased" | false | (string & {});
@@ -8421,7 +8832,7 @@ export interface CXConfig {
    * corrected p (raw p when no correction applies) is above it. Test statistics are computed
    * upstream (R/Python); only correction and star derivation run in the engine. Requires
    * showStatInference:true.
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default false
    */
   statInference?: Record<string, unknown> | unknown[] | boolean | string | number;
@@ -8431,6 +8842,14 @@ export interface CXConfig {
    * @default "drop-oldest"
    */
   streamEvict?: "drop-oldest" | false | (string & {});
+  /**
+   * Flag to linearly interpolate each group's sparse points onto the wiggle grid instead of
+   * zero-padding the gaps between them (the ggstream-parity default), so sparse Streamgraph
+   * data no longer tapers to nothing between points
+   * @graphTypes Scatter2D
+   * @default false
+   */
+  streamInterpolateGaps?: boolean;
   /**
    * Maximum number of samples to retain when live-streaming via pushData(). When set, each
    * pushData() call appends the incoming samples and evicts the oldest ones beyond this window
@@ -8467,7 +8886,7 @@ export interface CXConfig {
    * Array containing edge attributes. The numeric edge attributes will be treated as strings.
    * This parameter accomplishes the same as the function switchNumericToString for edges at
    * load time
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   stringEdgeAttributes?: unknown[] | boolean | string | number;
@@ -8475,7 +8894,7 @@ export interface CXConfig {
    * Array containing node attributes. The numeric node attributes will be treated as strings.
    * This parameter accomplishes the same as the function switchNumericToString for nodes at
    * load time
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   stringNodeAttributes?: unknown[] | boolean | string | number;
@@ -8484,7 +8903,7 @@ export interface CXConfig {
    * This parameter accomplishes the same as the function switchNumericToString for samples at
    * load time. It can be used in conjunction with the parameter asSampleFactors. TO DO: write
    * example
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   stringSampleFactors?: unknown[] | boolean | string | number;
@@ -8493,7 +8912,7 @@ export interface CXConfig {
    * strings. This parameter accomplishes the same as the function switchNumericToString for
    * variables at load time. It can be used in conjunction with the parameter
    * asVariableFactors. TO DO: write example
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   stringVariableFactors?: unknown[] | boolean | string | number;
@@ -8635,7 +9054,7 @@ export interface CXConfig {
   subtracksMaxDefault?: number | boolean;
   /**
    * Summary type for the data when grouping
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   summaryType?: string | boolean;
@@ -8724,10 +9143,12 @@ export interface CXConfig {
   /**
    * The style for the plot or theme will control all the non-data elements of the plot
    * including titles, legends, axes, panel and plot background colors and other stylistic
-   * elements
+   * elements. Accepts a single style name, or a two-member array [chartTheme, widgetsStyle] to
+   * pair a chart theme with a widgets look (for example ['economist', 'bms']); a widgets-only
+   * name fills the widgets slot alone
    * @default "none"
    */
-  theme?: string | boolean;
+  theme?: string | string[] | boolean | number;
   /**
    * Transparency for the map fill drawn over the tile basemap
    * @graphTypes Map
@@ -8748,7 +9169,7 @@ export interface CXConfig {
   tileZoomAlphaColor?: number | boolean;
   /**
    * Time Format according to date.format.js Steven Levithan <stevenlevithan.com>
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "isoDate"
    */
   timeFormat?: "default" | "shortDate" | "mediumDate" | "longDate" | "fullDate" | "shortTime" | "mediumTime" | "longTime" | "isoDate" | "isoTime" | "isoDateTime" | "isoUtcDateTime" | "year" | "month" | "day" | "hour" | "minute" | "second" | false | (string & {});
@@ -8835,11 +9256,6 @@ export interface CXConfig {
    */
   toolbarSize?: number | boolean;
   /**
-   * Toolbar type
-   * @default "under"
-   */
-  toolbarType?: "over" | "under" | "fixed" | false | (string & {});
-  /**
    * Color for the Background color for the tooltip if specified
    * @default false
    */
@@ -8922,6 +9338,13 @@ export interface CXConfig {
    */
   topoJSON?: string | boolean;
   /**
+   * Flag to enable touch gestures on the chart canvas (tap, double-tap, one-finger
+   * pan/rotate/move and two-finger pinch-zoom) via the mobile touch module. Default on; set
+   * false to opt out of touch handling
+   * @default true
+   */
+  touchGestures?: boolean;
+  /**
    * Color for the strand direction of the tracks in the genome browser
    * @graphTypes Genome
    * @default "rgb(0,0,0)"
@@ -8986,7 +9409,7 @@ export interface CXConfig {
   /**
    * Default axis to use to transform the data when either z-score or ratio transformation is
    * used
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "samples"
    */
   transformAxis?: "samples" | "variables" | false | (string & {});
@@ -8994,7 +9417,7 @@ export interface CXConfig {
    * Default transformation type for ALL the data. Data can also be transformed by axis (x,y,z)
    * to give more flexibility. false, save, reset and undo are NOT real transformations. They
    * are only used in the canvasXpress UIs to save the transformed data
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   transformData?: string | boolean;
@@ -9039,7 +9462,7 @@ export interface CXConfig {
   /**
    * Flag to transpose data as a parameter. This parameter accomplishes the same as the
    * function transpose at load time
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   transposeData?: boolean;
@@ -9118,7 +9541,7 @@ export interface CXConfig {
   /**
    * Array of sample annotations to treemap the variables. The array may also include sample to
    * use as last level
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   treemapBy?: unknown[] | boolean | string | number;
@@ -9128,6 +9551,29 @@ export interface CXConfig {
    * @default []
    */
   upSetSets?: unknown[] | boolean | string | number;
+  /**
+   * Per-intersection annotation panels drawn above the UpSet plot (complex-upset style): array
+   * of {type:"boxplot"|"violin", label, color, height}. label names the variable-level data.z
+   * continuous annotation to plot; its values are grouped by intersection membership and
+   * summarized as one box/violin per intersection column, sharing the same x-axis as the
+   * matrix. A column covered by upsetQueries draws in that query's colour instead of the
+   * panel's own color. Never shows the raw per-element data points -- boxplot/violin summaries
+   * only.
+   * @graphTypes Heatmap
+   * @default []
+   */
+  upsetAnnotationPanels?: unknown[] | boolean | string | number;
+  /**
+   * Total height ratio given to the whole top stack (the Size bar plus every
+   * upsetAnnotationPanels entry), split evenly across however many bands are in it. "auto"
+   * (default) reuses upsetMatrixPlotBarRatio as that total, so a chart with no annotation
+   * panels (just the Size bar) looks exactly as it did before; with panels, that same total is
+   * now shared across Size + each panel instead of going entirely to the Size bar. A number
+   * overrides the total instead of upsetMatrixPlotBarRatio, still divided by the band count
+   * @graphTypes Heatmap
+   * @default "auto"
+   */
+  upsetAnnotationPanelsRatio?: number | boolean | "auto";
   /**
    * Adjust width of lines in matrix plot
    * @graphTypes Heatmap
@@ -9159,11 +9605,47 @@ export interface CXConfig {
    */
   upsetMatrixPlotBarRatio?: number | boolean;
   /**
+   * Drop intersections of degree above this value (0 = no maximum)
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMaxDegree?: number | boolean;
+  /**
+   * Drop intersections with more than this many elements (0 = no maximum)
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMaxSize?: number | boolean;
+  /**
+   * Drop intersections of degree below this value
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMinDegree?: number | boolean;
+  /**
+   * Drop intersections with fewer than this many elements
+   * @graphTypes Heatmap
+   * @default 0
+   */
+  upsetMinSize?: number | boolean;
+  /**
    * Adjust the size of points in matrix plot
    * @graphTypes Heatmap
    * @default 1
    */
   upsetPointSizeFactor?: number | boolean;
+  /**
+   * Highlight sets or intersections: array of {set|intersect, color|fill, onlyComponents}
+   * (last match wins). set:name recolors that set's own Sets-bar row; intersect:[names]
+   * recolors the matching intersection column. onlyComponents (array, optional) restricts
+   * WHERE an intersect query paints: "intersections_matrix" (dots + connector line),
+   * "Intersection size" (the Size/top bar), and/or an upsetAnnotationPanels label to recolor
+   * only that panel's box/violin for the column. Omitted entirely means everywhere (matrix +
+   * Size bar + every panel)
+   * @graphTypes Heatmap
+   * @default []
+   */
+  upsetQueries?: unknown[] | boolean | string | number;
   /**
    * Color for the set bar plot
    * @graphTypes Heatmap
@@ -9188,6 +9670,24 @@ export interface CXConfig {
    * @default "rgb(159,159,159)"
    */
   upsetShadeColor?: string | boolean;
+  /**
+   * Sort order of the intersection columns
+   * @graphTypes Heatmap
+   * @default "descending"
+   */
+  upsetSortIntersections?: "descending" | "ascending" | "none" | false | (string & {});
+  /**
+   * Metric used to order the intersection columns
+   * @graphTypes Heatmap
+   * @default "cardinality"
+   */
+  upsetSortIntersectionsBy?: "cardinality" | "degree" | "ratio" | false | (string & {});
+  /**
+   * Sort order of the sets by set size
+   * @graphTypes Heatmap
+   * @default "descending"
+   */
+  upsetSortSets?: "descending" | "ascending" | "none" | false | (string & {});
   /**
    * Flag to use Barnes-Hut simulation
    * @graphTypes Network
@@ -9230,16 +9730,34 @@ export interface CXConfig {
   /**
    * Color for the DEPRECATED (use highlightColor): color for highlighted variables; inherits
    * highlightColor when not set
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   varHighlightColor?: string | boolean;
   /**
+   * Flag to relabel the drawn date variable labels hierarchically on a heatmap variable axis:
+   * the year at its first shown occurrence and the short month name otherwise, the way a time
+   * axis reads. The variable-axis twin of smpLabelDateAuto; placement stays driven by
+   * varLabelInterval. Ignored when the variable names are not dates
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  varLabelDateAuto?: boolean;
+  /**
    * Interval for the variable labels in heatmaps
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   varLabelInterval?: number | boolean;
+  /**
+   * Flag to pick the variable label draw interval from the available band width instead of a
+   * fixed varLabelInterval, thinning crowded variable-axis labels so neighbouring labels no
+   * longer overlap. The variable-axis twin of smpLabelIntervalAuto. Ignored when
+   * varLabelInterval is set above 1
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  varLabelIntervalAuto?: boolean;
   /**
    * Object to assign properties of the variable overlays. The key should be a valid variable
    * annotation (metadata) and the value and object with properties like: type, color,
@@ -9262,19 +9780,19 @@ export interface CXConfig {
   varOverlaysLegendColumns?: number | boolean;
   /**
    * Alignment (or position) for the variable text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "center"
    */
   varTextAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the variable text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   varTextBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in variable text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(77,77,77)"
    */
   varTextColor?: string | boolean;
@@ -9282,25 +9800,25 @@ export interface CXConfig {
    * Font size for the text in variable text. Be aware that auto scaling font must be turned
    * off for this property to take effect. A more convenient way to modify the size is to use
    * the varTextScaleFontFactor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 10
    */
   varTextFontSize?: number | boolean;
   /**
    * Font style for the variable text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default ""
    */
   varTextFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the variable text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   varTextMargin?: number | boolean;
   /**
    * Rotation in degrees for the variable text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   varTextRotate?: number | boolean;
@@ -9308,37 +9826,37 @@ export interface CXConfig {
    * Flag to automatically keep the variable labels along the bottom of a horizontal heatmap
    * horizontal when the longest label fits its column band, falling back to varTextRotate
    * otherwise. Re-evaluated on resize
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   varTextRotateAuto?: boolean;
   /**
    * Scaling factor used to increase or decrease the variable text font size in the canvas
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   varTextScaleFontFactor?: number | boolean;
   /**
    * Title for the variables in hetamap plots
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   varTitle?: string | boolean;
   /**
    * Alignment (or position) for the variable title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "center"
    */
   varTitleAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the variable title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   varTitleBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in variable title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(0,0,0)"
    */
   varTitleColor?: string | boolean;
@@ -9346,13 +9864,13 @@ export interface CXConfig {
    * Font size for the text in variable title. Be aware that auto scaling font must be turned
    * off for this property to take effect. A more convenient way to modify the size is to use
    * the varTitleScaleFontFactor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 10
    */
   varTitleFontSize?: number | boolean;
   /**
    * Font style for the variable title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default ""
    */
   varTitleFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
@@ -9364,19 +9882,19 @@ export interface CXConfig {
   varTitleLabelPosition?: "bottom" | "top" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the variable title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   varTitleMargin?: number | boolean;
   /**
    * Rotation in degrees for the variable title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   varTitleRotate?: number | boolean;
   /**
    * Scaling factor used to increase or decrease the variable title font size in the canvas
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   varTitleScaleFontFactor?: number | boolean;
@@ -9633,7 +10151,7 @@ export interface CXConfig {
    * scale>, foldChangeColor, fdrColor, width}. Draws vertical rules at +/- foldChange and a
    * horizontal rule at -log10(fdr) using the scatter decoration path. Omit to keep the plain
    * Volcano alias.
-   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (41 types; see CXGraphTypeKeys)
+   * @graphTypes Area, AreaLine, Bar, BarLine, Boxplot, Bin … (42 types; see CXGraphTypeKeys)
    * @default false
    */
   volcano?: Record<string, unknown> | boolean;
@@ -9661,7 +10179,7 @@ export interface CXConfig {
    * (selected/total by weight) and pieBy slices. Default false weighs every sample 1, a plain
    * count. The dual of grouping: it expands one sample into many without materializing them (R
    * count(wt=), ggplot aes(weight=))
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   weightBy?: string | boolean;
@@ -9793,7 +10311,7 @@ export interface CXConfig {
    * through a timeline widget (play/stop and a draggable scrubber). Each level filters the
    * data to that frame and the graph tweens between frames via showTransition. Supported in
    * Scatter, Bar, Map, Fish and line-based graphs
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   workflowBy?: string | boolean;
@@ -9919,13 +10437,13 @@ export interface CXConfig {
   x3DRatio?: number | boolean;
   /**
    * Name of the samples, groups or variables to be displayed in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   xAxis?: unknown[] | boolean | string | number;
   /**
    * Name of the samples, groups or variables to be displayed in the second X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   xAxis2?: unknown[] | boolean | string | number;
@@ -9936,19 +10454,19 @@ export interface CXConfig {
    * format string, or an object, i.e. {"locale": "en-US", "style":
    * "decimal|percent|currency|compact", "currency": "USD", "decimals": 1, "grouping": true,
    * "prefix": "", "suffix": ""}
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxis2NumberFormat?: string | Record<string, unknown> | boolean;
   /**
    * Flag to rotate 180 degrees the direction of the X axis on the top
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxis2Rotate?: boolean;
   /**
    * Flag to show/hide the X axis on the top
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxis2Show?: boolean;
@@ -9957,19 +10475,19 @@ export interface CXConfig {
    * sprintf format or an array where the first parameter is the sprintf format and the second
    * parameter is a modification applied to the value before is passed to the sprintf function,
    * i.e. ("/1000", "+ 100", etc.)
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxis2TickFormat?: string | unknown[] | boolean | number;
   /**
    * Approx number of tick lines in the second X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   xAxis2Ticks?: number | boolean;
   /**
    * X axis2 title on the top
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxis2Title?: string | boolean;
@@ -9983,206 +10501,206 @@ export interface CXConfig {
   xAxis3DTicks?: number | boolean;
   /**
    * Value to ceil the data in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   xAxisCeilValue?: number | boolean;
   /**
    * Sample id that is currently displayed in the X axis. Important when there are more that
    * one series displayed in the graph
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   xAxisCurrent?: number | boolean;
   /**
    * Flag to force exact values in X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisExact?: boolean;
   /**
    * Value to factor the data in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   xAxisFactorValue?: number | boolean;
   /**
    * Value to floor the data in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   xAxisFloorValue?: number | boolean;
   /**
    * Color for the major grid lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(204, 204, 204)"
    */
   xAxisGridMajorColor?: string | boolean;
   /**
    * Type of line for the major grid lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "solid"
    */
   xAxisGridMajorLineType?: "rect" | "solid" | "spline" | "dotted" | "dashed" | "dotdash" | "longdash" | "twodash" | false | (string & {});
   /**
    * Flag to show/hide the major grid lines in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   xAxisGridMajorShow?: boolean;
   /**
    * Transparency for the color of the major grid lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisGridMajorTransparency?: number | boolean;
   /**
    * Width for the major grid lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisGridMajorWidth?: number | boolean;
   /**
    * Color for the minor grid lines in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(204, 204, 204)"
    */
   xAxisGridMinorColor?: string | boolean;
   /**
    * Type of line for the minor grid lines in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "solid"
    */
   xAxisGridMinorLineType?: "rect" | "solid" | "spline" | "dotted" | "dashed" | "dotdash" | "longdash" | "twodash" | false | (string & {});
   /**
    * Flag to show/hide the minor grid lines in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   xAxisGridMinorShow?: boolean;
   /**
    * Transparency for the color of the minor grid lines in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisGridMinorTransparency?: number | boolean;
   /**
    * Width for the minor grid lines in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0.5
    */
   xAxisGridMinorWidth?: number | boolean;
   /**
    * Size in pixels for the histogram in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 80
    */
   xAxisHistogramHeight?: number | boolean;
   /**
    * Flag to show/hide the histogram in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisHistogramShow?: boolean;
   /**
    * Color for the bottom line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(204, 204, 204)"
    */
   xAxisLineBottomColor?: string | boolean;
   /**
    * Type of line for the bottom line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "solid"
    */
   xAxisLineBottomLineType?: "rect" | "solid" | "spline" | "dotted" | "dashed" | "dotdash" | "longdash" | "twodash" | false | (string & {});
   /**
    * Flag to show/hide the line in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisLineBottomShow?: boolean;
   /**
    * Transparency for the color of the bottom line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisLineBottomTransparency?: number | boolean;
   /**
    * Width for the bottom line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisLineBottomWidth?: number | boolean;
   /**
    * Color for the top line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(204, 204, 204)"
    */
   xAxisLineTopColor?: string | boolean;
   /**
    * Type of line for the top line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "solid"
    */
   xAxisLineTopLineType?: "rect" | "solid" | "spline" | "dotted" | "dashed" | "dotdash" | "longdash" | "twodash" | false | (string & {});
   /**
    * Flag to show/hide the line in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisLineTopShow?: boolean;
   /**
    * Transparency for the color of the top line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisLineTopTransparency?: number | boolean;
   /**
    * Width for the top line across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisLineTopWidth?: number | boolean;
   /**
    * Color for the log tick lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(0,0,0)"
    */
   xAxisLogTicksColor?: string | boolean;
   /**
    * Length for the log tick lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 8
    */
   xAxisLogTicksLength?: number | boolean;
   /**
    * Type of line for the log tick lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "solid"
    */
   xAxisLogTicksLineType?: "rect" | "solid" | "spline" | "dotted" | "dashed" | "dotdash" | "longdash" | "twodash" | false | (string & {});
   /**
    * Flag to show/hide the log tick lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisLogTicksShow?: boolean;
   /**
    * Transparency for the color of the log tick lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisLogTicksTransparency?: number | boolean;
   /**
    * Width for the log tick lines in the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisLogTicksWidth?: number | boolean;
   /**
    * Number of minor ticks between major ticks in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 2
    */
   xAxisMinorTicks?: number | boolean;
@@ -10192,67 +10710,67 @@ export interface CXConfig {
    * (comma, percent, dollar, euro, pound, yen, compact, auto), a sprintf format string, or an
    * object, i.e. {"locale": "en-US", "style": "decimal|percent|currency|compact|auto",
    * "currency": "USD", "decimals": 1, "grouping": true, "prefix": "", "suffix": ""}
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisNumberFormat?: string | Record<string, unknown> | boolean;
   /**
    * Size in pixels for the data rug in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 15
    */
   xAxisRugHeight?: number | boolean;
   /**
    * Position for the data rug in theX axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "bottom"
    */
   xAxisRugPosition?: "bottom" | "top" | "both" | false | (string & {});
   /**
    * Flag to show/hide a data rug in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisRugShow?: boolean;
   /**
    * Set the tick labels paired one-to-one with xAxisSetValues in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   xAxisSetLabels?: unknown[] | boolean | string | number;
   /**
    * Set the minor values for the axis in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   xAxisSetMinorValues?: unknown[] | boolean | string | number;
   /**
    * Set the values for the axis in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default []
    */
   xAxisSetValues?: unknown[] | boolean | string | number;
   /**
    * Flag to show/hide the X axis on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   xAxisShow?: boolean;
   /**
    * Alignment (or position) for the axis text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "center"
    */
   xAxisTextAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the axis text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   xAxisTextBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in axis text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(0,0,0)"
    */
   xAxisTextColor?: string | boolean;
@@ -10260,31 +10778,31 @@ export interface CXConfig {
    * Font size for the text in axis text. Be aware that auto scaling font must be turned off
    * for this property to take effect. A more convenient way to modify the size is to use the
    * xAxisTextScaleFontFactor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 8
    */
   xAxisTextFontSize?: number | boolean;
   /**
    * Font style for the axis text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default ""
    */
   xAxisTextFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the axis text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   xAxisTextMargin?: number | boolean;
   /**
    * Rotation in degrees for the axis text
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   xAxisTextRotate?: number | boolean;
   /**
    * Scaling factor used to increase or decrease the axis text font size in the canvas
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisTextScaleFontFactor?: number | boolean;
@@ -10293,85 +10811,85 @@ export interface CXConfig {
    * format or an array where the first parameter is the sprintf format and the second
    * parameter is a modification applied to the value before is passed to the sprintf function,
    * i.e. ("/1000", "+ 100", etc.)
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisTickFormat?: string | unknown[] | boolean | number;
   /**
    * Approx number of tick lines in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   xAxisTicks?: number | boolean;
   /**
    * Color for the marker lines across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(204, 204, 204)"
    */
   xAxisTicksColor?: string | boolean;
   /**
    * Length for the marker lines across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default null
    */
   xAxisTicksLength?: number | boolean;
   /**
    * Type of line for the marker lines across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "solid"
    */
   xAxisTicksLineType?: "rect" | "solid" | "spline" | "dotted" | "dashed" | "dotdash" | "longdash" | "twodash" | false | (string & {});
   /**
    * Flag to show/hide the marker lines across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default true
    */
   xAxisTicksShow?: boolean;
   /**
    * Transparency for the color of the marker lines across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisTicksTransparency?: number | boolean;
   /**
    * Width for the marker lines across the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisTicksWidth?: number | boolean;
   /**
    * Flag to force date format in X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisTime?: boolean;
   /**
    * X axis title on the bottom
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisTitle?: string | boolean;
   /**
    * Alignment (or position) for the axis title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "center"
    */
   xAxisTitleAlign?: "left" | "center" | "right" | false | (string & {});
   /**
    * Baseline (or reference line) for the axis title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "middle"
    */
   xAxisTitleBaseline?: "top" | "middle" | "bottom" | false | (string & {});
   /**
    * Color for the text in axis title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default "rgb(0,0,0)"
    */
   xAxisTitleColor?: string | boolean;
   /**
    * Set the title for the X axis dynamically as it changes when configured by the user
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisTitleDynamic?: boolean;
@@ -10379,49 +10897,49 @@ export interface CXConfig {
    * Font size for the text in axis title. Be aware that auto scaling font must be turned off
    * for this property to take effect. A more convenient way to modify the size is to use the
    * xAxisTitleScaleFontFactor
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 8
    */
   xAxisTitleFontSize?: number | boolean;
   /**
    * Font style for the axis title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default ""
    */
   xAxisTitleFontStyle?: "" | "bold" | "italic" | "bold italic" | false | (string & {});
   /**
    * Margin to pad or separate the characters in the axis title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 5
    */
   xAxisTitleMargin?: number | boolean;
   /**
    * Rotation in degrees for the axis title
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 0
    */
   xAxisTitleRotate?: number | boolean;
   /**
    * Scaling factor used to increase or decrease the axis title font size in the canvas
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default 1
    */
   xAxisTitleScaleFontFactor?: number | boolean;
   /**
    * Type of transformation for values in X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisTransform?: string | boolean;
   /**
    * Flag to transform the values of the ticks back to linear scale in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisTransformLinearTicks?: boolean;
   /**
    * Flag to transform the values of the ticks in the X axis
-   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (65 types; see CXGraphTypeKeys)
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (66 types; see CXGraphTypeKeys)
    * @default false
    */
   xAxisTransformTicks?: boolean;
@@ -11374,6 +11892,7 @@ export type CXKeys3DAttributes =
   | "zRotate";
 /** Config keys in the "Animations and Visualization Transitions" category. */
 export type CXKeysAnimationsandVisualizationTransitions =
+  | "disableAnimations"
   | "showAnimation"
   | "showTransition"
   | "transitionFunction"
@@ -11449,6 +11968,7 @@ export type CXKeysBubbleGraphs =
   | "bubbleOutlineColor";
 /** Config keys in the "Bullet Graphs" category. */
 export type CXKeysBulletGraphs =
+  | "bulletColorByTarget"
   | "bulletStyle"
   | "bulletTargetLineWidth"
   | "bulletTargetType"
@@ -11546,8 +12066,11 @@ export type CXKeysColors =
   | "blindnessType"
   | "colorLegendLabels"
   | "colorLegendSteps"
+  | "colorPaletteExtend"
+  | "colorRankBy"
   | "colorScheme"
   | "colorSpectrum"
+  | "colorSpectrumAuto"
   | "colorSpectrumBinned"
   | "colorSpectrumBreaks"
   | "colorSpectrumBreaksMethod"
@@ -11614,6 +12137,7 @@ export type CXKeysContours =
   | "contourPoints"
   | "contourStat"
   | "contourType"
+  | "curvedContourLabels"
   | "isContour"
   | "showContourBands"
   | "showContourDataPoints"
@@ -12029,7 +12553,7 @@ export type CXKeysEvents =
   | "toolbarItems"
   | "toolbarSchemes"
   | "toolbarSize"
-  | "toolbarType";
+  | "touchGestures";
 /** Config keys in the "Fish Graphs" category. */
 export type CXKeysFishGraphs =
   | "fishAxis"
@@ -12070,6 +12594,7 @@ export type CXKeysGanttCharts =
   | "ganttStart";
 /** Config keys in the "General" category. */
 export type CXKeysGeneral =
+  | "autoDefaults"
   | "graphType"
   | "theme"
   | "yieldingRender";
@@ -12090,14 +12615,20 @@ export type CXKeysGeneralOneDimensionalGraphs =
 export type CXKeysGenomeBrowser =
   | "genomeResolution"
   | "genomeTicks"
+  | "genomeTicksPosition"
+  | "genomeTicksUnit"
+  | "genomeTrackPadding"
   | "wireColor";
 /** Config keys in the "Genome Browser Features" category. */
 export type CXKeysGenomeBrowserFeatures =
+  | "featureArrowheadHeight"
+  | "featureArrowheadWidth"
   | "featureCoordinateHeight"
   | "featureCoordinateShow"
   | "featureDirColor"
   | "featureFillColor"
   | "featureHeightDefault"
+  | "featureLegend"
   | "featureNameAlign"
   | "featureNameBaseline"
   | "featureNameColor"
@@ -12106,14 +12637,20 @@ export type CXKeysGenomeBrowserFeatures =
   | "featureNameMargin"
   | "featureNameRotate"
   | "featureNameScaleFontFactor"
+  | "featurePriority"
   | "featureQualityHeight"
   | "featureQualityShow"
   | "featureQualityValues"
+  | "featureSeqLogoColorScheme"
+  | "featureSeqLogoHeight"
+  | "featureSeqLogoMethod"
+  | "featureSeqLogoShowAxis"
   | "featureSignalToNoiseHeight"
   | "featureSignalToNoiseShow"
   | "featureSignalToNoiseValues"
   | "featureSpliceStyle"
   | "featureStaggered"
+  | "featureStyle"
   | "featureTraceHeight"
   | "featureTraceTrim"
   | "featureTracesShow"
@@ -12269,6 +12806,8 @@ export type CXKeysIdeograms =
   | "ideogramChromosomeNumber"
   | "ideogramChromosomePosition"
   | "ideogramHeight"
+  | "ideogramHighlights"
+  | "ideogramLayoutColumns"
   | "ideogramSegmentAlign"
   | "ideogramSegmentBaseline"
   | "ideogramSegmentColor"
@@ -12381,11 +12920,22 @@ export type CXKeysLegends =
   | "sizeLegendNested";
 /** Config keys in the "Line Graphs" category. */
 export type CXKeysLineGraphs =
+  | "connectNullData"
   | "coordinateLineColor"
+  | "isSlopePlot"
   | "lineDecoration"
   | "lineErrorType"
+  | "lineLabelAlign"
+  | "lineLabelBaseline"
+  | "lineLabelColor"
+  | "lineLabelFontSize"
+  | "lineLabelFontStyle"
+  | "lineLabelMargin"
+  | "lineLabelRotate"
+  | "lineLabelScaleFontFactor"
   | "lineType"
   | "showLineEndLabels"
+  | "showLineLabels"
   | "tension"
   | "tensionSegments";
 /** Config keys in the "Lines" category. */
@@ -12423,9 +12973,11 @@ export type CXKeysManhattanPlots =
   | "chromosomeLengths"
   | "manhattanCNV"
   | "manhattanColors"
+  | "manhattanColorsBottom"
   | "manhattanContrastColor"
   | "manhattanMarkerChromosomeNumber"
   | "manhattanMarkerLogPValue"
+  | "manhattanMarkerLogPValueBottom"
   | "manhattanMarkerPosition"
   | "manhattanRangeEnd"
   | "manhattanRangeLineWidth"
@@ -12723,6 +13275,7 @@ export type CXKeysPlotDataType =
   | "isDataFrame"
   | "isGGMatrix"
   | "isR"
+  | "responsiveNarrow"
   | "responsiveRules";
 /** Config keys in the "Plot Mode" category. */
 export type CXKeysPlotMode =
@@ -12754,6 +13307,9 @@ export type CXKeysPlotandPanelAreas =
   | "plotBackgroundBorderLineType"
   | "plotBackgroundBorderSize"
   | "plotBackgroundColor";
+/** Config keys in the "Plugin" category. */
+export type CXKeysPlugin =
+  | "plugins";
 /** Config keys in the "Print" category. */
 export type CXKeysPrint =
   | "cacheBase64"
@@ -12862,9 +13418,12 @@ export type CXKeysSamples =
   | "showSampleNames"
   | "smpHighlightColor"
   | "smpLabelAutoAlignPosition"
+  | "smpLabelDateAuto"
   | "smpLabelImage"
   | "smpLabelImageRound"
   | "smpLabelInterval"
+  | "smpLabelIntervalAuto"
+  | "smpLabelTimeAuto"
   | "smpTextAlign"
   | "smpTextBaseline"
   | "smpTextColor"
@@ -12874,6 +13433,7 @@ export type CXKeysSamples =
   | "smpTextRotate"
   | "smpTextRotateAuto"
   | "smpTextScaleFontFactor"
+  | "smpTimeScale"
   | "smpTitle"
   | "smpTitleAlign"
   | "smpTitleBaseline"
@@ -12883,6 +13443,7 @@ export type CXKeysSamples =
   | "smpTitleMargin"
   | "smpTitleRotate"
   | "smpTitleScaleFontFactor"
+  | "smpValueScale"
   | "varTextRotateAuto";
 /** Config keys in the "Sankey Diagrams" category. */
 export type CXKeysSankeyDiagrams =
@@ -12949,7 +13510,11 @@ export type CXKeysScatterPlots =
   | "scatterPointAlpha"
   | "scatterType"
   | "showDataLabels"
-  | "showScatterLineOriginalData";
+  | "showScatterLineOriginalData"
+  | "sparklineAggregate"
+  | "sparklineBaseline"
+  | "sparklineMarkers"
+  | "sparklineType";
 /** Config keys in the "Scrollbar" category. */
 export type CXKeysScrollbar =
   | "scrollbarAltBackgroundColor"
@@ -12981,7 +13546,8 @@ export type CXKeysStreamPlots =
   | "scatterStreamNumber"
   | "scatterStreamTrueRange"
   | "scatterStreamType"
-  | "scatterStreamWiggles";
+  | "scatterStreamWiggles"
+  | "streamInterpolateGaps";
 /** Config keys in the "Swimmer Graphs" category. */
 export type CXKeysSwimmerGraphs =
   | "swimEnd"
@@ -13073,25 +13639,38 @@ export type CXKeysTrees =
   | "treeType";
 /** Config keys in the "UpSet Plots" category. */
 export type CXKeysUpSetPlots =
+  | "nUpSetIntersections"
   | "nUpSets"
   | "upSetSets"
+  | "upsetAnnotationPanels"
+  | "upsetAnnotationPanelsRatio"
   | "upsetLineSizeFactor"
   | "upsetMainBarColor"
   | "upsetMatrixColor"
   | "upsetMatrixDotAlpha"
   | "upsetMatrixPlotBarRatio"
+  | "upsetMaxDegree"
+  | "upsetMaxSize"
+  | "upsetMinDegree"
+  | "upsetMinSize"
   | "upsetPointSizeFactor"
+  | "upsetQueries"
   | "upsetSetsBarColor"
   | "upsetSetsBarRatio"
   | "upsetShadeAlpha"
-  | "upsetShadeColor";
+  | "upsetShadeColor"
+  | "upsetSortIntersections"
+  | "upsetSortIntersectionsBy"
+  | "upsetSortSets";
 /** Config keys in the "Variables" category. */
 export type CXKeysVariables =
   | "highlightVar"
   | "maxVarStringLen"
   | "showVariableNames"
   | "varHighlightColor"
+  | "varLabelDateAuto"
   | "varLabelInterval"
+  | "varLabelIntervalAuto"
   | "varTextAlign"
   | "varTextBaseline"
   | "varTextColor"
@@ -13443,76 +14022,80 @@ export type CXKeyscxplot =
 
 /** For each graph type, the union of config keys that apply to it. */
 export interface CXGraphTypeKeys {
-  "Alluvial": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysSankeyDiagrams | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Area": CXKeysAnimationsandVisualizationTransitions | CXKeysAreaGraphs | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "AreaLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAreaGraphs | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Bar": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "BarLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Boxplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBoxplotGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysViolinPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Bin": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Binplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Bubble": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBubbleGraphs | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Bullet": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysBulletGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Bump": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "CDF": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Chord": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysChordGraphs | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Circular": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Cleveland": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Contour": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Correlation": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysCorrelationGraphs | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Density": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Distribution": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Donut": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "DotLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Dotplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Dumbbell": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Fish": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysFishGraphs | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Gantt": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGanttCharts | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Genome": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataSelection | CXKeysDataTable | CXKeysDataUIWidgets | CXKeysDebug | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGenomeBrowser | CXKeysGenomeBrowserFeatures | CXKeysGenomeBrowserSequences | CXKeysGenomeBrowserTracks | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysWorkflowCharts | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Heatmap": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHeatmapColorIndicators | CXKeysHeatmapGraphs | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOncoprintGraphs | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysUpSetPlots | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Hex": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Hexplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Histogram": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "KaplanMeier": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Line": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Lollipop": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Map": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMaps | CXKeysMapsAlbers | CXKeysMapsOrthographic | CXKeysMapsTiles | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Meter": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMeterGraphs | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Network": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataSelection | CXKeysDataTable | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysNetworkAlgorithmParameters | CXKeysNetworkColaAlgorithmParameters | CXKeysNetworkCommunities | CXKeysNetworkGraphs | CXKeysNetworkNodeandEdgeAttributes | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysWorkflowCharts | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Oncoprint": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHeatmapColorIndicators | CXKeysHeatmapGraphs | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOncoprintGraphs | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysUpSetPlots | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "OptionsWall": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOptionsWallCharts | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "ParallelCoordinates": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Pareto": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Pie": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPieCharts | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "QQ": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Quantile": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Radar": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Ribbon": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysSankeyDiagrams | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Ridgeline": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Sankey": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysSankeyDiagrams | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Scatter2D": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Scatter3D": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "ScatterBubble2D": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Spaghetti": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "SPLOM": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Stacked": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "StackedLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "StackedPercent": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "StackedPercentLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Streamgraph": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Sunburst": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "TagCloud": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysTagCloud | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "TimeSeries": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Tornado": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Tree": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysTreeBracket | CXKeysTrees | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "TreeBracket": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysTreeBracket | CXKeysTrees | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Treemap": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysTreemapGraphs | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Upset": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHeatmapColorIndicators | CXKeysHeatmapGraphs | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOncoprintGraphs | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysUpSetPlots | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Violin": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBoxplotGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDensityPlots | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysViolinPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Volcano": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Venn": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataSelection | CXKeysDataTable | CXKeysDataUIWidgets | CXKeysDebug | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVennDiagrams | CXKeysWorkflowCharts | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "Waterfall": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
-  "WordCloud": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysTagCloud | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Alluvial": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysSankeyDiagrams | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Area": CXKeysAnimationsandVisualizationTransitions | CXKeysAreaGraphs | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "AreaLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAreaGraphs | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Bar": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "BarLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Boxplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBoxplotGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysViolinPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Bin": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Binplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Bubble": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBubbleGraphs | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Bullet": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysBulletGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Bump": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "CDF": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Chord": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysChordGraphs | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Circular": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Cleveland": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Contour": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Correlation": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysCorrelationGraphs | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Density": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Distribution": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Donut": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "DotLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Dotplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Dumbbell": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Fish": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysFishGraphs | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Gantt": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGanttCharts | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Genome": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataSelection | CXKeysDataTable | CXKeysDataUIWidgets | CXKeysDebug | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGenomeBrowser | CXKeysGenomeBrowserFeatures | CXKeysGenomeBrowserSequences | CXKeysGenomeBrowserTracks | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysWorkflowCharts | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Heatmap": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHeatmapColorIndicators | CXKeysHeatmapGraphs | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOncoprintGraphs | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysUpSetPlots | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Hex": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Hexplot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Histogram": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "KaplanMeier": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Line": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Lollipop": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Map": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMaps | CXKeysMapsAlbers | CXKeysMapsOrthographic | CXKeysMapsTiles | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Meter": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMeterGraphs | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Network": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataSelection | CXKeysDataTable | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysNetworkAlgorithmParameters | CXKeysNetworkColaAlgorithmParameters | CXKeysNetworkCommunities | CXKeysNetworkGraphs | CXKeysNetworkNodeandEdgeAttributes | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysWorkflowCharts | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Oncoprint": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHeatmapColorIndicators | CXKeysHeatmapGraphs | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOncoprintGraphs | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysUpSetPlots | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "OptionsWall": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOptionsWallCharts | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "ParallelCoordinates": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Pareto": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Pie": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPieCharts | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "QQ": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Quantile": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Radar": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Ribbon": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysSankeyDiagrams | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Ridgeline": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDensityPlots | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Sankey": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysSankeyDiagrams | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Scatter2D": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Scatter3D": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "ScatterBubble2D": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Spaghetti": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Sparklines": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "SPLOM": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Stacked": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "StackedLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "StackedPercent": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "StackedPercentLine": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Streamgraph": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Sunburst": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCircularGraphArcSectors | CXKeysCircularGraphConnections | CXKeysCircularGraphTracks | CXKeysCircularGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysIdeograms | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRAxis | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "TagCloud": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysTagCloud | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "TimeSeries": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Tornado": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Tree": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysTreeBracket | CXKeysTrees | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "TreeBracket": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHierarchy | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysTreeBracket | CXKeysTrees | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Treemap": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysTreemapGraphs | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Upset": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHeatmapColorIndicators | CXKeysHeatmapGraphs | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOncoprintGraphs | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysUpSetPlots | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Violin": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBoxplotGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDensityPlots | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysViolinPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Volcano": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBinPlots | CXKeysCitationsorReferences | CXKeysClustreePlots | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysConfidenceIntervals | CXKeysContextMenu | CXKeysContours | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysErrorBars | CXKeysEvents | CXKeysFitLines | CXKeysForecast | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysHistograms | CXKeysImages | CXKeysKaplanMeierPlots | CXKeysLLM | CXKeysLines | CXKeysLoess | CXKeysManhattanPlots | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysQuantileRegressionPlots | CXKeysR | CXKeysRandom | CXKeysRegression | CXKeysRidgelinePlots | CXKeysSamples | CXKeysScatterPlotMatrix | CXKeysScatterPlots | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysStreamPlots | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysVectorFieldPlots | CXKeysVisiumPlots | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysYAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Venn": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataSelection | CXKeysDataTable | CXKeysDataUIWidgets | CXKeysDebug | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVennDiagrams | CXKeysWorkflowCharts | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Waterfall": CXKeys3DAttributes | CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysBarGraphs | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysLollipopGraphs | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysRanges | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysSwimmerGraphs | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWaterfallGraphs | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "WordCloud": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysTagCloud | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "StripPlot": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysDotplotGraphs | CXKeysDumbbellGraphs | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Slope": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLineGraphs | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
+  "Pyramid": CXKeysAnimationsandVisualizationTransitions | CXKeysAspectRatioSpaceandWidth | CXKeysAxis | CXKeysCitationsorReferences | CXKeysClustering | CXKeysColors | CXKeysCombinationPlotStrips | CXKeysCombinationPlots | CXKeysContextMenu | CXKeysDOE | CXKeysData | CXKeysDataContext | CXKeysDataCustomizer | CXKeysDataFaceting | CXKeysDataFilters | CXKeysDataPointAttributes | CXKeysDataRatioReference | CXKeysDataSelection | CXKeysDataSorting | CXKeysDataTable | CXKeysDataTimeSeries | CXKeysDataTransformation | CXKeysDataUIWidgets | CXKeysDebug | CXKeysDecorations | CXKeysDendrograms | CXKeysErrorBars | CXKeysEvents | CXKeysForegroundandBackground | CXKeysGeneral | CXKeysGeneralAttributes | CXKeysGeneralOneDimensionalGraphs | CXKeysGradients | CXKeysGraphMetadata | CXKeysGreyOut | CXKeysHTMLWidgets | CXKeysImages | CXKeysLLM | CXKeysLegends | CXKeysLines | CXKeysMarginalText | CXKeysMargins | CXKeysMissingData | CXKeysOverlays | CXKeysPlotArea | CXKeysPlotDataType | CXKeysPlotMode | CXKeysPlotPerformance | CXKeysPlotView | CXKeysPlotandPanelAreas | CXKeysPlugin | CXKeysPrint | CXKeysR | CXKeysRandom | CXKeysSamples | CXKeysScrollbar | CXKeysShadows | CXKeysShapes | CXKeysSizes | CXKeysText | CXKeysTextPlacement | CXKeysTitlesandSubtitles | CXKeysTooltip | CXKeysTransparency | CXKeysVariables | CXKeysWorkflowCharts | CXKeysXAxis | CXKeysZoomingPanningandResizing | CXKeyscxplot;
 }
 
 /**

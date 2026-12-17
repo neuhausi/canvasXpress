@@ -32,3 +32,11 @@ test_that("cXline7", {
 test_that("cXline8", {
     check_ui_test(cXline8())
 })
+
+test_that("cXline9", {
+    check_ui_test(cXline9())
+})
+
+test_that("cXline10", {
+    check_ui_test(cXline10())
+})

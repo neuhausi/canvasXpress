@@ -1,7 +1,7 @@
 {
- "x-cx-version": "74.3",
+ "x-cx-version": "76",
  "generatedBy": "tools/schema/generate-rd.js",
- "count": 1807,
+ "count": 1866,
  "parameters": [
   {
    "parameter": "Rdataset",
@@ -179,6 +179,12 @@
     false
    ],
    "description": "Type of function to apply when calculating attractive force in forceDirected network layouts. Fruchterman-Reingold uses square while Eades uses log"
+  },
+  {
+   "parameter": "autoDefaults",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to apply data-driven presentation defaults automatically: a sign-aware colour spectrum (sequential ramp for a one-signed colorBy range, diverging when it spans zero), a proportional time scale for date sample axes of Line/Area plots, a nested size legend for numeric size channels, a continuous colour spectrum when a chart has more than 16 colour series, a Viridis sequential ramp for a rank colour series (see colorRankBy), an automatic switch of a Scatter2D with one categorical and one continuous axis to a jittered strip plot, the Kaplan-Meier p-value and at-risk table, and the Volcano fold-change / p-value cut-off lines. Each sub-default is applied only when the user did not set it explicitly, so explicit config always wins. Default off keeps existing charts byte-identical"
   },
   {
    "parameter": "autoScaleFont",
@@ -850,6 +856,12 @@
    "description": "Color for the Outline of bubbles. Only applicable to the bubble subtype"
   },
   {
+   "parameter": "bulletColorByTarget",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "Two colors [belowColor, meetsOrAboveColor] that fill each bullet value bar by attainment of its target (bulletTargetVarName): below-target bars use the first color, at-or-above-target bars the second. Empty disables attainment coloring, so bars keep their normal color. Distinct from bulletTargetVar, which colors the target marker itself"
+  },
+  {
    "parameter": "bulletStyle",
    "type": "string|boolean",
    "default": "square",
@@ -1108,9 +1120,10 @@
    "options": [
     "perpendicular",
     "circular",
+    "horizontal",
     false
    ],
-   "description": "Orientation to show the sample names"
+   "description": "Orientation to show the sample names. perpendicular and circular align the text to each spoke; horizontal keeps every label upright (the default for radar charts, which reads like a Vega radar and lets the plot grow)"
   },
   {
    "parameter": "circularScalesAlign",
@@ -1424,6 +1437,18 @@
    "description": "Name of the attribute to color the nodes"
   },
   {
+   "parameter": "colorPaletteExtend",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to automatically extend the colors palette with generated hues instead of wrapping (colors[i % colors.length]) when a chart needs more series colors than the palette holds. Applies only when colorScheme is User and colors is still the untouched default palette"
+  },
+  {
+   "parameter": "colorRankBy",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to treat the colour series as an ordinal rank: under autoDefaults, when the user left colorScheme at its default, the chart is coloured with a Viridis sequential perceptual ramp (colorScheme ColorSpectrum, colorSpectrum Viridis) following the colour series order, instead of a qualitative palette. Use for ranked categories whose order carries meaning. Ignored unless autoDefaults is on"
+  },
+  {
    "parameter": "colorScheme",
    "type": "string|boolean",
    "default": "User",
@@ -1599,6 +1624,12 @@
    "description": "An array with valid color names to create a color brew for the default color indicators"
   },
   {
+   "parameter": "colorSpectrumAuto",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to automatically pick a sequential light-grey to colors[0] ramp instead of the diverging colorSpectrum when the colorBy data range is one-signed (all positive or all negative); a range spanning zero keeps using colorSpectrum"
+  },
+  {
    "parameter": "colorSpectrumBinned",
    "type": "boolean",
    "default": false,
@@ -1728,6 +1759,12 @@
    "type": "object|boolean",
    "default": false,
    "description": "Object to assign custom colors to lines when samples are connected by a sample annotations included in the data object. The key of the object is the name of an annotation in the data.x object. A default connect will be assigned to a data point whose value was not included the object"
+  },
+  {
+   "parameter": "connectNullData",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to connect line and area plots across missing (null) data by filling each series. Interior gaps are linearly interpolated between the defined neighbouring points and leading or trailing gaps carry the nearest defined value, so the line joins across the gap and the area does not drop to the baseline instead of leaving a break. Applies to Line, Area and Streamgraph only"
   },
   {
    "parameter": "connectorsServiceURL",
@@ -2042,6 +2079,12 @@
     false
    ],
    "description": "Shape to use in the correlation graphs"
+  },
+  {
+   "parameter": "curvedContourLabels",
+   "type": "boolean",
+   "default": false,
+   "description": "Draw contour level labels curved along the iso-line, with a gap in the line"
   },
   {
    "parameter": "customLegend",
@@ -3154,7 +3197,7 @@
    "parameter": "decorations",
    "type": "object|array|boolean|string|number",
    "default": false,
-   "description": "Enables visual annotations on your graph, with its structure depending on the graphType. For network graphs, it is an array of node property names; for one-dimensional graphs, it is an object with primary keys like line, range, point, text, marker, or error; and for scatter plots, it is an object with primary keys such as linear, exponential, logarithmic, power, polynomial, nonlinearfit, regression, normal, line, text, label, point, range, image, or polygon. In the latter two cases, the value for each primary key is an array of objects, where each object specifies the properties of a decoration, for example, for a one-dimensional line: {line: [{value: 5, color: \"#ff0000\", width: 2, label: \"Threshold\", align: \"right\"}]}, or for a scatter plot linear fit: {linear: [{x: 1, y: 2, x2: 3, y2: 4, color: \"#ff0000\", width: 2, label: \"Threshold\", align: \"right\"}]}"
+   "description": "Enables visual annotations on your graph, with its structure depending on the graphType. For network graphs, it is an array of node property names; for one-dimensional graphs, it is an object with primary keys like line, range, point, text, marker, or error; and for scatter plots, it is an object with primary keys such as linear, exponential, logarithmic, power, polynomial, nonlinearfit, regression, normal, line, text, label, point, range, segment, image, or polygon. In the latter two cases, the value for each primary key is an array of objects, where each object specifies the properties of a decoration, for example, for a one-dimensional line: {line: [{value: 5, color: \"#ff0000\", width: 2, label: \"Threshold\", align: \"right\"}]}, or for a scatter plot linear fit: {linear: [{x: 1, y: 2, x2: 3, y2: 4, color: \"#ff0000\", width: 2, label: \"Threshold\", align: \"right\"}]}, or for a two-point segment (a free-coordinate line from (x,y) to (x2,y2), optionally a capped error bar with an anchor point): {segment: [{x: 1, y: 2, x2: 1, y2: 4, cap: true, point: true, color: \"#ff0000\", width: 2}]}"
   },
   {
    "parameter": "decorationsBackgroundBorderColor",
@@ -3401,6 +3444,12 @@
     false
    ],
    "description": "Histogram density position"
+  },
+  {
+   "parameter": "disableAnimations",
+   "type": "boolean",
+   "default": false,
+   "description": "Master switch that suppresses all motion the way an operating-system prefers-reduced-motion setting does: HTML chrome transitions and keyframes, the canvas render tween, and timer-driven reveals all snap to their final state. Default false leaves every animation intact; set true for motion-free embeds"
   },
   {
    "parameter": "disableBeacon",
@@ -3670,6 +3719,18 @@
    "description": "Flag to extend DOE to include variables / samples"
   },
   {
+   "parameter": "featureArrowheadHeight",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Total height in pixels of the arrowhead for arrow-style genome feature glyphs. 0 (default) flares the head to about 1.4x the body height, matching gggenes; a value larger than the feature height makes the head overhang the body by that much"
+  },
+  {
+   "parameter": "featureArrowheadWidth",
+   "type": "integer|boolean",
+   "default": 12,
+   "description": "Length in pixels of the arrowhead for arrow-style genome feature glyphs (clamped to the terminal segment width)"
+  },
+  {
    "parameter": "featureCoordinateHeight",
    "type": "integer|boolean",
    "default": 14,
@@ -3698,6 +3759,12 @@
    "type": "integer|boolean",
    "default": 14,
    "description": "Default size in pixels of the feature height"
+  },
+  {
+   "parameter": "featureLegend",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to draw a gggenes-style fill-by-gene legend (one colour swatch and name per distinct feature) below the genome feature tracks"
   },
   {
    "parameter": "featureNameAlign",
@@ -3767,6 +3834,12 @@
    "description": "Scaling factor used to increase or decrease the feature name font size in the canvas"
   },
   {
+   "parameter": "featurePriority",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "Array of values that claim the first rows when features are staggered, in the order given. Each value is matched against a feature id, name or label and against its type, geneType or biotype, so both named features and whole classes (for example protein_coding) can be promoted. Features that match nothing keep their position by coordinate, and the rows beyond subtracksMax are the ones dropped, so this decides what survives a crowded track"
+  },
+  {
    "parameter": "featureQualityHeight",
    "type": "integer|boolean",
    "default": 14,
@@ -3783,6 +3856,47 @@
    "type": "boolean",
    "default": false,
    "description": "Flag to use to show values for the quality"
+  },
+  {
+   "parameter": "featureSeqLogoColorScheme",
+   "type": "string|boolean",
+   "default": "nucleotide",
+   "options": [
+    "nucleotide",
+    "nucleotide2",
+    "chemistry",
+    "chemistry2",
+    "hydrophobicity",
+    "base_pairing",
+    "clustalx",
+    "taylor",
+    "custom",
+    false
+   ],
+   "description": "Colour scheme for sequence-logo letters"
+  },
+  {
+   "parameter": "featureSeqLogoHeight",
+   "type": "integer|boolean",
+   "default": 60,
+   "description": "Default height in pixels of a sequence-logo track"
+  },
+  {
+   "parameter": "featureSeqLogoMethod",
+   "type": "string|boolean",
+   "default": "bits",
+   "options": [
+    "bits",
+    "probability",
+    false
+   ],
+   "description": "Height method for sequence-logo tracks: information content (bits) or probability"
+  },
+  {
+   "parameter": "featureSeqLogoShowAxis",
+   "type": "boolean",
+   "default": true,
+   "description": "Flag to show the y-axis (bits/probability scale) on sequence-logo tracks"
   },
   {
    "parameter": "featureSignalToNoiseHeight",
@@ -3818,6 +3932,17 @@
    "type": "boolean",
    "default": false,
    "description": "Flag to use to stagger the features in the genome panel"
+  },
+  {
+   "parameter": "featureStyle",
+   "type": "string|boolean",
+   "default": "box",
+   "options": [
+    "box",
+    "arrow",
+    false
+   ],
+   "description": "Render style for genome feature (gene) tracks: box = exon rectangles (default); arrow = an arrow-capped gene glyph pointing in the transcription direction (gggenes-style gene map). Can also be set per track or per feature (shape:arrow)"
   },
   {
    "parameter": "featureTraceHeight",
@@ -3857,6 +3982,7 @@
     "box",
     "bar",
     "heatmap",
+    "seqlogo",
     "sequence",
     "triangle",
     "line",
@@ -4290,8 +4416,38 @@
   {
    "parameter": "genomeTicks",
    "type": "integer|boolean",
-   "default": 50,
-   "description": "Number of ticks in the genome browser"
+   "default": 10,
+   "description": "Target number of ticks in the genome browser. The axis algorithm picks round positions near this count, and labels that would collide are dropped, so the drawn count is approximate"
+  },
+  {
+   "parameter": "genomeTicksPosition",
+   "type": "string|boolean",
+   "default": "bottom",
+   "options": [
+    "bottom",
+    "track",
+    false
+   ],
+   "description": "Where the genomic axis is drawn. bottom puts it under the whole chart; track puts it directly under the first dataframe track, so a regional plot reads its coordinates against the scatter rather than below every annotation track. The axis line itself is drawn when xAxisLineBottomShow is set, like any other graph type"
+  },
+  {
+   "parameter": "genomeTicksUnit",
+   "type": "string|boolean",
+   "default": "bp",
+   "options": [
+    "bp",
+    "kb",
+    "Mb",
+    "auto",
+    false
+   ],
+   "description": "Unit the genome browser tick labels are expressed in. bp leaves coordinates as they are; kb and Mb divide by 1,000 and 1,000,000; auto picks Mb, kb or bp from the size of the window. Name the unit in the xAxisTitle"
+  },
+  {
+   "parameter": "genomeTrackPadding",
+   "type": "number|boolean",
+   "default": 0,
+   "description": "Fraction of its value range by which a genome track scale is extended BELOW its lowest value, so data points do not sit on the axis line (0.05 clears them by 5%). The scale already carries headroom above; the tick values are unchanged, and a track that pins setMinY is left alone. Per track with trackPadding"
   },
   {
    "parameter": "ggMatrixRole",
@@ -4400,6 +4556,7 @@
     "Scatter3D",
     "ScatterBubble2D",
     "Spaghetti",
+    "Sparklines",
     "SPLOM",
     "Stacked",
     "StackedLine",
@@ -4418,7 +4575,10 @@
     "Volcano",
     "Venn",
     "Waterfall",
-    "WordCloud"
+    "WordCloud",
+    "StripPlot",
+    "Slope",
+    "Pyramid"
    ],
    "description": "Specifies the type of graph to be rendered"
   },
@@ -4974,7 +5134,7 @@
    "parameter": "ideogramChromosomeNumber",
    "type": "string|boolean",
    "default": "1",
-   "description": "Chromosome number"
+   "description": "Chromosome number to display. The special value \"all\" renders a whole-genome karyotype: every chromosome of the assembly as a horizontal ideogram in a grid (one shared bp-to-pixel scale, so the longest chromosome fills a column and shorter ones are proportionally shorter). In karyotype mode each track/feature is placed on its chromosome by a chr field (feature.chr overrides track.chr)"
   },
   {
    "parameter": "ideogramChromosomePosition",
@@ -4987,6 +5147,18 @@
    "type": "integer|boolean",
    "default": 20,
    "description": "Default size in pixels of the ideogram height"
+  },
+  {
+   "parameter": "ideogramHighlights",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "Array of objects used to highlight regions or positions on the ideogram band track. Each object may define a region box (requires both start and end in genomic coordinates) or a position marker (requires start or position in genomic coordinates). Recognized keys: start, end, position, color (fill), outline (border color), opacity (0-1 box fill transparency), label (tooltip text), group (legend category; markers sharing a group share a color and appear once in the legend), side (top or bottom marker lane) and shape (marker shape, triangle by default). Example: [ { start : 41000000, end : 55000000, color : \"rgb(255,0,0)\", label : \"Region of interest\" }, { position : 93500000, group : \"Pathogenic\", color : \"rgb(214,39,40)\" } ]"
+  },
+  {
+   "parameter": "ideogramLayoutColumns",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Number of grid columns when ideogramChromosomeNumber is \"all\" (whole-genome karyotype). 0 = a single column (all chromosomes stacked). Ignored for a single chromosome"
   },
   {
    "parameter": "ideogramSegmentAlign",
@@ -5215,6 +5387,12 @@
    "type": "boolean",
    "default": true,
    "description": "Flag to track user modifications for Reproducible Research"
+  },
+  {
+   "parameter": "isSlopePlot",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to create a Slope chart (a Line chart emphasising change between two groups, with end-point value labels)"
   },
   {
    "parameter": "jitter",
@@ -5841,6 +6019,73 @@
    "description": "Object to assign custom line styles (solid, dashed, dotted, dotdash, longdash, twodash) to the levels of a Network edge attribute used with lineEdgeBy. The key of the object is a value of the attribute; a default line style will be assigned to any value not included in the object"
   },
   {
+   "parameter": "lineLabelAlign",
+   "type": "string|boolean",
+   "default": "left",
+   "options": [
+    "left",
+    "center",
+    "right",
+    false
+   ],
+   "description": "Alignment (or position) for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelBaseline",
+   "type": "string|boolean",
+   "default": "top",
+   "options": [
+    "top",
+    "middle",
+    "bottom",
+    false
+   ],
+   "description": "Baseline (or reference line) for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelColor",
+   "type": "string|boolean",
+   "default": "auto",
+   "description": "Color for the text in the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelFontSize",
+   "type": "integer|boolean",
+   "default": 16,
+   "description": "Font size for the text in the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color. Be aware that auto scaling font must be turned off for this property to take effect. A more convenient way to modify the size is to use the lineLabelScaleFontFactor"
+  },
+  {
+   "parameter": "lineLabelFontStyle",
+   "type": "string|boolean",
+   "default": "bold",
+   "options": [
+    "",
+    "bold",
+    "italic",
+    "bold italic",
+    false
+   ],
+   "description": "Font style for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelMargin",
+   "type": "number|boolean",
+   "default": 5,
+   "description": "Margin to pad or separate the characters in the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelRotate",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Rotation in degrees for the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color"
+  },
+  {
+   "parameter": "lineLabelScaleFontFactor",
+   "type": "number|boolean",
+   "default": 1,
+   "description": "Scaling factor used to increase or decrease the the curved line-tracing label drawn when showLineLabels is set, shared by Line series, Contour iso-lines and density curves. Align maps to the arc-length position along the line (left=0.25, center=0.5, right=0.75 -- Line series and density curves only; Contour samples several candidate positions per label to avoid overlap, so Align does not apply there) and Baseline places it above/on/below the line; Color \"auto\" (default) uses the line's own color font size in the canvas"
+  },
+  {
    "parameter": "linePatterns",
    "type": "array|boolean|string|number",
    "default": [
@@ -6079,6 +6324,15 @@
    "description": "Colors for the manhattan plots alternative chromosomes"
   },
   {
+   "parameter": "manhattanColorsBottom",
+   "type": "array|boolean|string|number",
+   "default": [
+    "rgb(90,90,90)",
+    "rgb(70,130,180)"
+   ],
+   "description": "Colors for the alternating chromosomes of the bottom (mirrored) track in a Miami plot (scatterType miami). Defaults distinct from manhattanColors so the two studies read apart"
+  },
+  {
    "parameter": "manhattanContrastColor",
    "type": "array|boolean|string|number",
    "default": "rgba(0,0,0,0.1)",
@@ -6095,6 +6349,12 @@
    "type": "string|boolean",
    "default": false,
    "description": "Sample name included in the data.y.smps object used to map to the negative log 10 p value"
+  },
+  {
+   "parameter": "manhattanMarkerLogPValueBottom",
+   "type": "string|boolean",
+   "default": false,
+   "description": "Sample name included in the data.y.smps object used to map to the negative log 10 p value of the SECOND (bottom) study in a Miami plot (scatterType miami). Required for scatterType miami"
   },
   {
    "parameter": "manhattanMarkerPosition",
@@ -6552,6 +6812,12 @@
    "type": "boolean",
    "default": false,
    "description": "Flag to make parents move when a child is moved"
+  },
+  {
+   "parameter": "nUpSetIntersections",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Keep only the top N intersection columns after sorting and filtering (0 = all)"
   },
   {
    "parameter": "nUpSets",
@@ -7528,6 +7794,12 @@
    "description": "Style for some shapes used mainly in boxplot, violin and density plots"
   },
   {
+   "parameter": "plugins",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "List of plugin names or same-origin URLs to auto-load and enable"
+  },
+  {
    "parameter": "preScaleNetwork",
    "type": "boolean",
    "default": false,
@@ -8170,6 +8442,12 @@
    "type": "boolean",
    "default": true,
    "description": "Flag to disable resizing the height of canvas by dragging the mouse over the edges"
+  },
+  {
+   "parameter": "responsiveNarrow",
+   "type": "boolean",
+   "default": false,
+   "description": "Opt-in preset that applies sensible narrow-canvas overrides (legend to the bottom, slightly smaller fonts) through the responsiveRules machinery, so authors do not have to hand-write responsiveRules for phones or narrow dashboard panels. Matches canvas width (not device); any explicit responsiveRules win on conflicting keys. Default off, so existing charts are byte-identical"
   },
   {
    "parameter": "responsiveRules",
@@ -9527,6 +9805,12 @@
    "description": "Flag to show/hide the series name at the end of each line in line graphs, in the series color, replacing the legend (direct labeling). Overlapping labels are nudged apart"
   },
   {
+   "parameter": "showLineLabels",
+   "type": "boolean",
+   "default": false,
+   "description": "Draw a curved label tracing a line/polyline (geomtextpath-style): a Line series name, a Contour iso-line level, or a density curve set name -- in the line's own color by default, instead of a legend"
+  },
+  {
    "parameter": "showLineLegend",
    "type": "boolean",
    "default": true,
@@ -9940,6 +10224,12 @@
    "description": "Flag to use best position for sample labels depending on the location of them. It will align them right when placed in the left of the graphs and viceversa"
   },
   {
+   "parameter": "smpLabelDateAuto",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to relabel the drawn date sample labels hierarchically on a one dimensional categorical sample axis: the year at its first shown occurrence and the short month name otherwise, the way a time axis reads. Unlike smpLabelTimeAuto it does not move the labels to nice calendar boundaries -- placement stays driven by smpLabelInterval -- so it suits bar charts, which keep a label on every n-th bar. Ignored when the sample names are not dates or when isGraphTime is set"
+  },
+  {
    "parameter": "smpLabelImage",
    "type": "boolean",
    "default": false,
@@ -9956,6 +10246,18 @@
    "type": "integer|boolean",
    "default": 1,
    "description": "Interval for the sample labels in one dimensional and circular plots"
+  },
+  {
+   "parameter": "smpLabelIntervalAuto",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to pick the sample label draw interval from the available band width instead of a fixed smpLabelInterval, thinning crowded sample-axis labels so neighbouring labels no longer overlap. Ignored when smpLabelInterval is set above 1"
+  },
+  {
+   "parameter": "smpLabelTimeAuto",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to auto-select a readable set of date/time sample labels at nice calendar boundaries (years, quarters, months) on an evenly-spaced categorical sample axis in one dimensional plots, the way a time axis selects ticks, without repositioning the points. Ignored when the sample names are not dates or when isGraphTime is set"
   },
   {
    "parameter": "smpOverlayProperties",
@@ -10049,6 +10351,12 @@
    "description": "Scaling factor used to increase or decrease the sample labels font size in the canvas"
   },
   {
+   "parameter": "smpTimeScale",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to position the sample axis of Line and Area plots on a proportional time scale when the sample names are dates, so each point sits at its real date (uneven calendar gaps render as uneven pixel gaps) instead of at an evenly-spaced categorical slot. Combine with smpLabelTimeAuto for evenly-spaced date labels. Ignored for other graph types, for non-date samples, or when isGraphTime is set"
+  },
+  {
    "parameter": "smpTitle",
    "type": "string|boolean",
    "default": false,
@@ -10133,6 +10441,12 @@
    "description": "Scaling factor used to increase or decrease the sample title font size in the canvas"
   },
   {
+   "parameter": "smpValueScale",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to position the sample axis of Line and Area plots on a proportional numeric scale when the sample names are numbers, so each point sits at its real value (uneven numeric gaps render as uneven pixel gaps) and the axis is labelled with nice round ticks instead of printing every sample name at an evenly-spaced categorical slot. Ignored for other graph types, for non-numeric samples, or when isGraphTime is set"
+  },
+  {
    "parameter": "sortCaseSensitive",
    "type": "boolean",
    "default": false,
@@ -10178,6 +10492,58 @@
    "type": "string|boolean",
    "default": false,
    "description": "URL for the footer data source. When set with source, the \"Source: ...\" footer text becomes a clickable link (exports still include the text)"
+  },
+  {
+   "parameter": "sparklineAggregate",
+   "type": "string|boolean",
+   "default": "none",
+   "options": [
+    "none",
+    "mean",
+    "median",
+    "last",
+    false
+   ],
+   "description": "Value label at the right edge of each Sparklines strip: none, the series mean, median, or last value. Mirrors a sparkline table summary column as a per-panel annotation."
+  },
+  {
+   "parameter": "sparklineBaseline",
+   "type": "string|boolean",
+   "default": "none",
+   "options": [
+    "none",
+    "mean",
+    "median",
+    "zero",
+    false
+   ],
+   "description": "Reference line drawn behind each Sparklines strip: none, the series mean, the series median, or a true zero baseline. Each rule is scoped to its own panel."
+  },
+  {
+   "parameter": "sparklineMarkers",
+   "type": "string|boolean",
+   "default": "none",
+   "options": [
+    "none",
+    "endpoints",
+    "minmax",
+    "all",
+    false
+   ],
+   "description": "Emphasis dots on each Sparklines strip: none, the first and last points (endpoints), the lowest and highest points (minmax), or all of them."
+  },
+  {
+   "parameter": "sparklineType",
+   "type": "string|boolean",
+   "default": "line",
+   "options": [
+    "line",
+    "bar",
+    "area",
+    "winloss",
+    false
+   ],
+   "description": "Mark used for each Sparklines strip: a trend line, bars, a filled area, or a win/loss row of equal-height up/down bars."
   },
   {
    "parameter": "splitSamplesBy",
@@ -10235,6 +10601,12 @@
     false
    ],
    "description": "Eviction policy applied by pushData() once the sample count exceeds streamWindow. Currently only drop-oldest (remove the oldest samples first) is supported"
+  },
+  {
+   "parameter": "streamInterpolateGaps",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to linearly interpolate each group's sparse points onto the wiggle grid instead of zero-padding the gaps between them (the ggstream-parity default), so sparse Streamgraph data no longer tapers to nothing between points"
   },
   {
    "parameter": "streamWindow",
@@ -10581,9 +10953,9 @@
   },
   {
    "parameter": "theme",
-   "type": "string|boolean",
+   "type": "string|array|boolean|number",
    "default": "none",
-   "description": "The style for the plot or theme will control all the non-data elements of the plot including titles, legends, axes, panel and plot background colors and other stylistic elements"
+   "description": "The style for the plot or theme will control all the non-data elements of the plot including titles, legends, axes, panel and plot background colors and other stylistic elements. Accepts a single style name, or a two-member array [chartTheme, widgetsStyle] to pair a chart theme with a widgets look (for example ['economist', 'bms']); a widgets-only name fills the widgets slot alone"
   },
   {
    "parameter": "tileAlpha",
@@ -10758,18 +11130,6 @@
    "description": "Height for the toolbar in graphs"
   },
   {
-   "parameter": "toolbarType",
-   "type": "string|boolean",
-   "default": "under",
-   "options": [
-    "over",
-    "under",
-    "fixed",
-    false
-   ],
-   "description": "Toolbar type"
-  },
-  {
    "parameter": "tooltipBackgroundColor",
    "type": "string|boolean",
    "default": false,
@@ -10877,6 +11237,12 @@
    "type": "string|boolean",
    "default": false,
    "description": "TopoJSON map string"
+  },
+  {
+   "parameter": "touchGestures",
+   "type": "boolean",
+   "default": true,
+   "description": "Flag to enable touch gestures on the chart canvas (tap, double-tap, one-finger pan/rotate/move and two-finger pinch-zoom) via the mobile touch module. Default on; set false to opt out of touch handling"
   },
   {
    "parameter": "trackDirColor",
@@ -11140,6 +11506,21 @@
    "description": "Array containing the names of the sets to include"
   },
   {
+   "parameter": "upsetAnnotationPanels",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "Per-intersection annotation panels drawn above the UpSet plot (complex-upset style): array of {type:\"boxplot\"|\"violin\", label, color, height}. label names the variable-level data.z continuous annotation to plot; its values are grouped by intersection membership and summarized as one box/violin per intersection column, sharing the same x-axis as the matrix. A column covered by upsetQueries draws in that query's colour instead of the panel's own color. Never shows the raw per-element data points -- boxplot/violin summaries only."
+  },
+  {
+   "parameter": "upsetAnnotationPanelsRatio",
+   "type": "number|boolean|string",
+   "default": "auto",
+   "options": [
+    "auto"
+   ],
+   "description": "Total height ratio given to the whole top stack (the Size bar plus every upsetAnnotationPanels entry), split evenly across however many bands are in it. \"auto\" (default) reuses upsetMatrixPlotBarRatio as that total, so a chart with no annotation panels (just the Size bar) looks exactly as it did before; with panels, that same total is now shared across Size + each panel instead of going entirely to the Size bar. A number overrides the total instead of upsetMatrixPlotBarRatio, still divided by the band count"
+  },
+  {
    "parameter": "upsetLineSizeFactor",
    "type": "number|boolean",
    "default": 1,
@@ -11170,10 +11551,40 @@
    "description": "Ratio between matrix plot and main bar plot"
   },
   {
+   "parameter": "upsetMaxDegree",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections of degree above this value (0 = no maximum)"
+  },
+  {
+   "parameter": "upsetMaxSize",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections with more than this many elements (0 = no maximum)"
+  },
+  {
+   "parameter": "upsetMinDegree",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections of degree below this value"
+  },
+  {
+   "parameter": "upsetMinSize",
+   "type": "integer|boolean",
+   "default": 0,
+   "description": "Drop intersections with fewer than this many elements"
+  },
+  {
    "parameter": "upsetPointSizeFactor",
    "type": "number|boolean",
    "default": 1,
    "description": "Adjust the size of points in matrix plot"
+  },
+  {
+   "parameter": "upsetQueries",
+   "type": "array|boolean|string|number",
+   "default": [],
+   "description": "Highlight sets or intersections: array of {set|intersect, color|fill, onlyComponents} (last match wins). set:name recolors that set's own Sets-bar row; intersect:[names] recolors the matching intersection column. onlyComponents (array, optional) restricts WHERE an intersect query paints: \"intersections_matrix\" (dots + connector line), \"Intersection size\" (the Size/top bar), and/or an upsetAnnotationPanels label to recolor only that panel's box/violin for the column. Omitted entirely means everywhere (matrix + Size bar + every panel)"
   },
   {
    "parameter": "upsetSetsBarColor",
@@ -11198,6 +11609,42 @@
    "type": "string|boolean",
    "default": "rgb(159,159,159)",
    "description": "Color for the row shading in matrix"
+  },
+  {
+   "parameter": "upsetSortIntersections",
+   "type": "string|boolean",
+   "default": "descending",
+   "options": [
+    "descending",
+    "ascending",
+    "none",
+    false
+   ],
+   "description": "Sort order of the intersection columns"
+  },
+  {
+   "parameter": "upsetSortIntersectionsBy",
+   "type": "string|boolean",
+   "default": "cardinality",
+   "options": [
+    "cardinality",
+    "degree",
+    "ratio",
+    false
+   ],
+   "description": "Metric used to order the intersection columns"
+  },
+  {
+   "parameter": "upsetSortSets",
+   "type": "string|boolean",
+   "default": "descending",
+   "options": [
+    "descending",
+    "ascending",
+    "none",
+    false
+   ],
+   "description": "Sort order of the sets by set size"
   },
   {
    "parameter": "useBarnesHutSimulation",
@@ -11247,10 +11694,22 @@
    "description": "Color for the DEPRECATED (use highlightColor): color for highlighted variables; inherits highlightColor when not set"
   },
   {
+   "parameter": "varLabelDateAuto",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to relabel the drawn date variable labels hierarchically on a heatmap variable axis: the year at its first shown occurrence and the short month name otherwise, the way a time axis reads. The variable-axis twin of smpLabelDateAuto; placement stays driven by varLabelInterval. Ignored when the variable names are not dates"
+  },
+  {
    "parameter": "varLabelInterval",
    "type": "integer|boolean",
    "default": 1,
    "description": "Interval for the variable labels in heatmaps"
+  },
+  {
+   "parameter": "varLabelIntervalAuto",
+   "type": "boolean",
+   "default": false,
+   "description": "Flag to pick the variable label draw interval from the available band width instead of a fixed varLabelInterval, thinning crowded variable-axis labels so neighbouring labels no longer overlap. The variable-axis twin of smpLabelIntervalAuto. Ignored when varLabelInterval is set above 1"
   },
   {
    "parameter": "varOverlayProperties",

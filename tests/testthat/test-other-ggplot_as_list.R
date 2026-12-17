@@ -2115,3 +2115,1087 @@ test_that("gg_sankey_to_alluvia converts plot with character x, missing fill map
     expect_s3_class(res$data$T1, "factor")
     expect_s3_class(res$data$T2, "factor")
 })
+
+# ---------------------------------------------------------------------------- #
+# Additional coverage: plot-level branches, helper functions and edge cases
+# ---------------------------------------------------------------------------- #
+
+# Minimal stand-in for a ggh4x FacetWrap2 facet, so the strip-colour code can be
+# tested without loading ggh4x (loading it changes the theme of every later plot).
+mock_facet_wrap2 <- function(facets, background_x) {
+    structure(list(params = list(facets = facets),
+                   strip  = list(given_elements = list(background_x = background_x))),
+              class = "FacetWrap2")
+}
+
+test_that("ggplot.as.list - patchwork with explicit ncol and nrow", {
+    skip_if(getRversion() < "4.1.0")
+    skip_if_not_installed("ggplot2")
+    skip_if_not_installed("patchwork")
+
+    p1 <- ggplot(mtcars, aes(wt, mpg)) + geom_point()
+    p2 <- ggplot(mtcars, aes(hp, mpg)) + geom_point()
+
+    cxplot_list <- parse_json(ggplot.as.list(p1 + p2 + patchwork::plot_layout(ncol = 1, nrow = 2)))
+
+    expect_true(cxplot_list$isPatchwork)
+    expect_equal(cxplot_list$cols, 1)
+    expect_equal(cxplot_list$rows, 2)
+    expect_equal(length(cxplot_list$datasets), 2)
+})
+
+
+test_that("ggplot.as.list - large data is serialized compactly with unquoted numbers", {
+    skip_if_not_installed("ggplot2")
+
+    n  <- gg_compact_rows + 5L
+    df <- data.frame(x = seq_len(n) / 10, y = seq_len(n) %% 7, g = rep(c("a", "b"), length.out = n))
+
+    cxplot      <- ggplot.as.list(ggplot(df, aes(x, y, colour = g)) + geom_point())
+    cxplot_list <- parse_json(cxplot)
+
+    expect_equal(class(cxplot), "json")
+    expect_equal(length(cxplot_list$data), n + 1)
+    expect_equal(unlist(cxplot_list$data[[1]]), c("Id", "x", "y", "g"))
+    # numeric columns are emitted as JSON numbers, text columns stay strings
+    expect_type(cxplot_list$data[[2]][[2]], "double")
+    expect_equal(cxplot_list$data[[2]][[2]], 0.1)
+    expect_type(cxplot_list$data[[2]][[4]], "character")
+    expect_false(grepl("\"0.1\"", cxplot, fixed = TRUE))
+})
+
+
+test_that("gg_serialize falls back to the standard JSON when compact encoding fails", {
+    n <- gg_compact_rows + 2L
+    m <- rbind(c("Id", "txt"),
+               cbind(as.character(seq_len(n)), c("bad\001value", rep("ok", n - 1))))
+
+    res <- gg_serialize(list(renderTo = "canvas", data = m))
+
+    expect_equal(class(res), "json")
+    parsed <- parse_json(res)
+    expect_equal(length(parsed$data), n + 1)
+    expect_equal(parsed$data[[3]][[2]], "ok")
+})
+
+
+test_that("gg_matrix_to_json escapes text, keeps non-JSON numbers quoted and writes NA as null", {
+    m <- rbind(c("Id", "num", "txt", "zeros"),
+               c("1",  "1.5", "a\"b",          "007"),
+               c("2",  NA,    "c\\d\ne\tf\rg", "010"),
+               c("3",  "-2e3", NA,             "1"))
+
+    res    <- gg_matrix_to_json(m)
+    parsed <- jsonlite::fromJSON(res, simplifyVector = FALSE)
+
+    expect_equal(length(parsed), 4)
+    expect_equal(parsed[[2]][[2]], 1.5)
+    expect_null(parsed[[3]][[2]])
+    expect_equal(parsed[[4]][[2]], -2000)
+    expect_equal(parsed[[2]][[3]], "a\"b")
+    expect_equal(parsed[[3]][[3]], "c\\d\ne\tf\rg")
+    expect_null(parsed[[4]][[3]])
+    # a leading zero is not a legal JSON number, so the whole column stays quoted
+    expect_equal(parsed[[2]][[4]], "007")
+    expect_equal(parsed[[4]][[4]], "1")
+    # the Id column is always quoted
+    expect_equal(parsed[[2]][[1]], "1")
+})
+
+
+test_that("gg_matrix_to_json returns NULL for control characters it cannot escape", {
+    text_col <- rbind(c("Id", "txt"), c("1", "bad\001"))
+    expect_null(gg_matrix_to_json(text_col))
+
+    numeric_col_bad_header <- rbind(c("Id", "va\001l"), c("1", "2"))
+    expect_null(gg_matrix_to_json(numeric_col_bad_header))
+})
+
+
+test_that("ggplot.as.list - treemapify geom_treemap becomes a native CanvasXpress Treemap", {
+    skip_if_not_installed("ggplot2")
+    skip_if_not_installed("treemapify")
+
+    df <- data.frame(region  = c("A", "A", "B", "B"),
+                     country = c("a1", "a2", "b1", "b1"),
+                     area    = c(10, 20, 30, 5))
+
+    gplot <- ggplot(df, aes(area = area, fill = region, label = country, subgroup = region)) +
+        treemapify::geom_treemap()
+
+    cxplot_list <- parse_json(ggplot.as.list(gplot))
+
+    expect_true(cxplot_list$isR)
+    expect_null(cxplot_list$isGGPlot)
+    expect_equal(cxplot_list$renderTo, "canvas")
+    expect_equal(cxplot_list$config$graphType, "Treemap")
+    expect_equal(cxplot_list$config$colorBy, "region")
+    expect_equal(cxplot_list$config$colorScheme, "User")
+    expect_equal(unlist(cxplot_list$config$xAxis), "area")
+    expect_equal(unlist(cxplot_list$config$treemapBy), "subgroup")
+    expect_equal(unlist(cxplot_list$data$y$vars), "area")
+    # repeated labels get unique sample ids, the drawn label is kept as an annotation
+    smps <- unlist(cxplot_list$data$y$smps)
+    expect_equal(anyDuplicated(smps), 0)
+    expect_true(all(c("b1", "b1 1") %in% smps))
+    expect_equal(length(cxplot_list$config$colors), 3)
+    expect_equal(sort(unlist(cxplot_list$data$y$data)), sort(df$area))
+
+    # no fill or subgroup mappings
+    gplot <- ggplot(df, aes(area = area, label = country)) + treemapify::geom_treemap()
+
+    cxplot_list <- parse_json(ggplot.as.list(gplot))
+
+    expect_equal(cxplot_list$config$colorBy, "fill")
+    expect_equal(unlist(cxplot_list$data$y$smps), c("a1", "a2", "b1", "b1 1"))
+    expect_null(cxplot_list$config$treemapBy)
+})
+
+
+test_that("ggplot.as.list - forecast layers hoist the observed data and emit the interval levels", {
+    skip_if_not_installed("ggplot2")
+    skip_if(!exists("local_mocked_bindings", where = "package:testthat"))
+
+    # stand-in for forecast::GeomForecast (no ggplot2 default aesthetics to look up)
+    GeomForecast <- ggproto("GeomForecast", GeomLine,
+                            optional_aes = c("level", "ymin", "ymax"))
+    local_mocked_bindings(gg_default_aes = function(geom_name) character(0))
+
+    obs <- data.frame(x = 1:10, y = c(5, 6, 7, 6, 8, 9, 8, 10, 11, 12))
+    fc  <- data.frame(x     = rep(11:12, 3),
+                      y     = rep(c(12.5, 13), 3),
+                      level = rep(c(NA, 80, 95), each = 2),
+                      ymin  = c(NA, NA, 11, 11.5, 10, 10.5),
+                      ymax  = c(NA, NA, 14, 14.5, 15, 15.5))
+
+    gplot <- ggplot() +
+        geom_line(data = obs, aes(x, y)) +
+        layer(geom = GeomForecast, stat = "identity", position = "identity", data = fc,
+              mapping = aes(x = x, y = y, level = level, ymin = ymin, ymax = ymax),
+              params = list())
+
+    cxplot_list <- parse_json(ggplot.as.list(gplot))
+
+    # the observed series became the plot data
+    expect_equal(length(cxplot_list$data), nrow(obs) + 1)
+    expect_equal(unlist(cxplot_list$geoms), c("GeomLine", "GeomForecast"))
+
+    fc_data <- cxplot_list$layers[[2]]$data
+    expect_equal(sort(unlist(fc_data$x)), sort(fc$x))
+    expect_equal(names(fc_data$levelColors), c("80", "95"))
+    expect_true(all(grepl("^#[0-9A-F]{6}$", unlist(fc_data$levelColors))))
+
+    # the caller's layer is not modified by the hoist
+    expect_true(is.data.frame(gplot$layers[[1]]$data))
+})
+
+
+test_that("gg_forecast_hoist_data leaves non-forecast plots and data-less forecasts unchanged", {
+    skip_if_not_installed("ggplot2")
+
+    GeomForecast <- ggproto("GeomForecast", GeomLine)
+    obs <- data.frame(x = 1:3, y = c(1, 3, 2))
+
+    # no GeomForecast layer
+    gplot <- ggplot() + geom_line(data = obs, aes(x, y))
+    expect_identical(gg_forecast_hoist_data(gplot), gplot)
+
+    # plot-level data already present
+    gplot <- ggplot(obs, aes(x, y)) +
+        layer(geom = GeomForecast, stat = "identity", position = "identity", params = list())
+    expect_identical(gg_forecast_hoist_data(gplot), gplot)
+
+    # only forecast layers and none of them carries data: nothing to hoist
+    gplot <- ggplot() +
+        layer(geom = GeomForecast, stat = "identity", position = "identity", params = list())
+    expect_identical(gg_forecast_hoist_data(gplot), gplot)
+})
+
+
+test_that("gg_forecast_layer_data maps the built rows back to data space", {
+    skip_if_not_installed("ggplot2")
+
+    bld <- ggplot_build(ggplot(data.frame(x = 1:3, y = c(5, 6, 7)), aes(x, y)) +
+                            geom_point() +
+                            scale_y_reverse())
+
+    # built rows of a reversed y scale are stored negated
+    dl <- data.frame(x      = c(4, 4),
+                     y      = c(-8, -8),
+                     level  = c(NA, 80),
+                     ymin   = c(NA, -9),
+                     ymax   = c(NA, -7),
+                     PANEL  = factor(c(1, 1)),
+                     group  = c(1, 1),
+                     colour = c("#FF0000", "#FF0000"))
+
+    res <- gg_forecast_layer_data(dl, bld)
+
+    expect_equal(res$x, c(4, 4))
+    expect_equal(res$y, c(8, 8))
+    expect_equal(res$ymin, c(NA, 9))
+    expect_equal(res$ymax, c(NA, 7))
+    expect_equal(res$panel, c(1, 1))
+    expect_equal(res$group, c(1, 1))
+    expect_equal(res$color, c("#FF0000", "#FF0000"))
+    # a single level still gets a colour (zero spread treated as 1)
+    expect_equal(names(res$levelColors), "80")
+    expect_match(res$levelColors[["80"]], "^#[0-9A-F]{6}$")
+
+    # minimal rows: missing columns become NA and the optional fields are dropped
+    res <- gg_forecast_layer_data(data.frame(x = 1:2, y = c(3, 4)), bld)
+
+    expect_equal(res$y, c(-3, -4))
+    expect_true(all(is.na(res$level)))
+    expect_null(res$panel)
+    expect_null(res$group)
+    expect_null(res$color)
+    expect_null(res$levelColors)
+
+    # panel scales without a transformation are used as is
+    plain_bld <- list(layout = list(layout         = data.frame(PANEL = 1, SCALE_X = 1, SCALE_Y = 1),
+                                    panel_scales_x = list(list()),
+                                    panel_scales_y = list(list())))
+    res <- gg_forecast_layer_data(data.frame(x = 1:2, y = c(3, 4), PANEL = 1), plain_bld)
+
+    expect_equal(res$x, c(1, 2))
+    expect_equal(res$y, c(3, 4))
+})
+
+
+test_that("gg_rgb_to_hls and gg_hls_to_rgb convert between colour spaces", {
+    expect_equal(gg_rgb_to_hls(c(1, 0, 0)), c(0, 0.5, 1))
+    expect_equal(gg_rgb_to_hls(c(0, 1, 0)), c(120, 0.5, 1))
+    expect_equal(gg_rgb_to_hls(c(0, 0, 1)), c(240, 0.5, 1))
+    expect_equal(gg_rgb_to_hls(c(0.5, 0.5, 0.5)), c(0, 0.5, 0))
+    # lightness above 0.5 uses the other saturation formula
+    expect_equal(gg_rgb_to_hls(c(1, 0.8, 0.8)), c(0, 0.9, 1))
+
+    expect_equal(gg_hls_to_rgb(0, 0.5, 1), c(1, 0, 0))
+    expect_equal(gg_hls_to_rgb(120, 0.5, 1), c(0, 1, 0))
+    expect_equal(gg_hls_to_rgb(240, 0.5, 1), c(0, 0, 1))
+    expect_equal(gg_hls_to_rgb(0, 0.3, 0), c(0.3, 0.3, 0.3))
+    expect_equal(gg_hls_to_rgb(0, 0.75, 1), c(1, 0.5, 0.5))
+    expect_equal(gg_hls_to_rgb(198, 0.5, 1), c(0, 0.7, 1))
+
+    # round trip
+    rgb <- c(0.2, 0.6, 0.4)
+    hls <- gg_rgb_to_hls(rgb)
+    expect_equal(gg_hls_to_rgb(hls[1], hls[2], hls[3]), rgb)
+})
+
+
+test_that("gg_blend_hex blends the hue of one colour with the lightness of another", {
+    res <- gg_blend_hex("red", "#888888", 1)
+    expect_match(res, "^#[0-9A-F]{6}$")
+    channels <- grDevices::col2rgb(res)[, 1]
+    expect_true(channels[["red"]] > channels[["green"]])
+    expect_equal(channels[["green"]], channels[["blue"]])
+
+    # blending two greys stays grey
+    channels <- grDevices::col2rgb(gg_blend_hex("#808080", "#C0C0C0", 0.7))[, 1]
+    expect_equal(length(unique(channels)), 1)
+
+    # very dark colours use the linear part of the sRGB curve
+    expect_equal(gg_blend_hex("black", "black", 0.5), "#000000")
+})
+
+
+test_that("gg_resolve_expr_aes materializes computed aesthetics with collision-safe names", {
+    skip_if_not_installed("ggplot2")
+
+    df <- data.frame(x = 1:5, y = c(2, 4, 6, 8, 10))
+
+    # "-y" -> "y", which already exists -> "y_1"
+    res <- gg_resolve_expr_aes(ggplot(df, aes(x = x, y = -y)) + geom_point())
+    expect_true("y_1" %in% colnames(res$data))
+    expect_equal(res$data$y_1, -df$y)
+    expect_equal(rlang::as_label(res$mapping$y), "y_1")
+    expect_equal(res$labels$y, "-y")
+
+    # a symbol from the plot environment whose name has no usable characters
+    `__` <- c(10, 20, 30, 40, 50)
+    res <- gg_resolve_expr_aes(ggplot(df, aes(x = x, y = `__`)) + geom_point())
+    expect_true("expr" %in% colnames(res$data))
+    expect_equal(res$data$expr, `__`)
+})
+
+
+test_that("gg_resolve_expr_aes leaves NULL mappings and non-data-frame data untouched", {
+    df <- data.frame(x = 1:3)
+
+    o   <- list(data = df, mapping = NULL, layers = list(), facet = NULL)
+    res <- gg_resolve_expr_aes(o)
+    expect_null(res$mapping)
+    expect_equal(res$data, df)
+
+    o   <- list(data = ggplot2::waiver(), mapping = ggplot2::aes(y = x * 2),
+                layers = list(), facet = NULL)
+    res <- gg_resolve_expr_aes(o)
+    expect_equal(rlang::as_label(res$mapping$y), "x * 2")
+    expect_s3_class(res$data, "waiver")
+})
+
+
+test_that("gg_resolve_expr_aes adds a materialized global column to inheriting layers with own data", {
+    skip_if_not_installed("ggplot2")
+
+    df       <- data.frame(x = 1:4, y = c(1, 10, 100, 1000))
+    own      <- data.frame(x = 1:2, y = c(10, 100), lab = c("a", "b"))
+    no_y     <- data.frame(x = 1:2)
+    has_col  <- data.frame(x = 1:2, y = c(1, 2), log_y = c(0, 0))
+
+    gplot <- ggplot(df, aes(x = x, y = log(y))) +
+        geom_point() +
+        geom_text(data = own, aes(label = lab)) +   # inherits y -> gets log_y
+        geom_line(data = own, aes(y = y)) +         # overrides y locally -> skipped
+        geom_point(data = no_y) +                   # y cannot be evaluated -> skipped
+        geom_point(data = has_col)                  # already has the column -> kept
+
+    res <- gg_resolve_expr_aes(gplot)
+
+    expect_equal(rlang::as_label(res$mapping$y), "log_y")
+    expect_equal(res$data$log_y, log(df$y))
+    expect_equal(res$layers[[2]]$data$log_y, log(own$y))
+    expect_false("log_y" %in% colnames(res$layers[[3]]$data))
+    expect_false("log_y" %in% colnames(res$layers[[4]]$data))
+    expect_equal(res$layers[[5]]$data$log_y, c(0, 0))
+
+    # the caller's ggplot layer is not mutated
+    expect_false("log_y" %in% colnames(gplot$layers[[2]]$data))
+})
+
+
+test_that("gg_resolve_expr_aes materializes a computed aesthetic on a layer's own data", {
+    skip_if_not_installed("ggplot2")
+
+    df  <- data.frame(x = 1:3, y = c(1, 2, 3))
+    own <- data.frame(x = 1:3, y = c(5, 6, 7))
+
+    gplot <- ggplot(df, aes(x, y)) + geom_point(data = own, aes(y = y * 2))
+    res   <- gg_resolve_expr_aes(gplot)
+
+    expect_equal(res$layers[[1]]$data$y_2, own$y * 2)
+    expect_equal(rlang::as_label(res$layers[[1]]$mapping$y), "y_2")
+    expect_false("y_2" %in% colnames(gplot$layers[[1]]$data))
+})
+
+
+test_that("gg_resolve_expr_aes materializes computed facet expressions", {
+    skip_if_not_installed("ggplot2")
+
+    df <- data.frame(x = 1:6, y = c(1, 2, 5, 6, 9, 10))
+
+    gplot <- ggplot(df, aes(x, y)) + geom_point() + facet_wrap(~ round(y / 4))
+    res   <- gg_resolve_expr_aes(gplot)
+
+    expect_true("round_y_4" %in% colnames(res$data))
+    expect_s3_class(res$data$round_y_4, "factor")
+    expect_equal(names(res$facet$params$facets), "round_y_4")
+    # the caller's facet is not mutated
+    expect_equal(names(gplot$facet$params$facets), "round(y/4)")
+
+    gplot <- ggplot(df, aes(x, y)) + geom_point() +
+        facet_grid(rows = vars(round(y / 4)), cols = vars(x > 3))
+    res <- gg_resolve_expr_aes(gplot)
+
+    expect_equal(names(res$facet$params$rows), "round_y_4")
+    expect_equal(names(res$facet$params$cols), "x_3")
+    expect_s3_class(res$data$round_y_4, "factor")
+    expect_type(res$data$x_3, "logical")
+})
+
+
+test_that("gg_resolve_expr_aes skips facet entries that are not quosures or cannot be evaluated", {
+    df <- data.frame(x = 1:3)
+    o  <- list(data    = df,
+               mapping = ggplot2::aes(x = x),
+               layers  = list(),
+               facet   = list(params = list(facets = list("not_a_quosure",
+                                                          rlang::quo(no_such_fn(x)),
+                                                          rlang::quo(x * 10)))))
+
+    res <- gg_resolve_expr_aes(o)
+
+    expect_equal(res$facet$params$facets[[1]], "not_a_quosure")
+    expect_equal(rlang::as_label(res$facet$params$facets[[2]]), "no_such_fn(x)")
+    expect_equal(rlang::as_label(res$facet$params$facets[[3]]), "x_10")
+    expect_equal(names(res$facet$params$facets), c("", "", "x_10"))
+    expect_equal(levels(res$data$x_10), c("10", "20", "30"))
+})
+
+
+test_that("gg_resolve_bar_count_x finds a layer-level x and ignores a missing one", {
+    skip_if_not_installed("ggplot2")
+
+    gplot <- ggplot(mtcars) + geom_bar(aes(x = cyl))
+    expect_identical(gg_resolve_bar_count_x(gplot), gplot)
+
+    gplot <- ggplot(mtcars) + geom_bar(aes(y = factor(cyl)))
+    expect_identical(gg_resolve_bar_count_x(gplot), gplot)
+})
+
+
+test_that("ggplot.as.list - geom_bar over a numeric layer-level x keeps the continuous bar bounds", {
+    skip_if_not_installed("ggplot2")
+
+    cxplot_list <- parse_json(ggplot.as.list(ggplot(mtcars) + geom_bar(aes(x = cyl))))
+
+    expect_equal(cxplot_list$layers[[1]]$geom, "GeomHistogram")
+    expect_equal(length(cxplot_list$layers[[1]]$xmin), 3)
+    expect_equal(length(cxplot_list$layers[[1]]$ymax), 3)
+})
+
+
+test_that("gg_resolve_const_aes picks a free column name for a constant aesthetic", {
+    skip_if_not_installed("ggplot2")
+
+    df  <- data.frame(x = 1:3, x_1 = 4:6, y = 7:9)
+    res <- gg_resolve_const_aes(ggplot(df, aes(x = "all", y = y)) + geom_point())
+
+    expect_true("x_2" %in% colnames(res$data))
+    expect_equal(levels(res$data$x_2), "all")
+    expect_equal(rlang::as_label(res$mapping$x), "x_2")
+    # existing columns are untouched
+    expect_equal(res$data$x, 1:3)
+    expect_equal(res$data$x_1, 4:6)
+})
+
+
+test_that("gg_hoist_layer_data promotes the first layer's data when the plot has none", {
+    skip_if_not_installed("ggplot2")
+
+    d <- data.frame(t = 1:4, s = c(1, 0.8, 0.5, 0.2))
+
+    gplot <- ggplot() + geom_step(data = d, aes(t, s)) + geom_point(data = d, aes(t, s))
+    res   <- gg_hoist_layer_data(gplot)
+
+    expect_equal(res$data, d)
+    expect_equal(rlang::as_label(res$mapping$x), "t")
+    expect_equal(rlang::as_label(res$mapping$y), "s")
+    # the layers keep their own data
+    expect_equal(res$layers[[1]]$data, d)
+
+    # nothing to hoist
+    gplot <- ggplot() + geom_blank()
+    expect_identical(gg_hoist_layer_data(gplot), gplot)
+
+    cxplot_list <- parse_json(ggplot.as.list(ggplot() + geom_step(data = d, aes(t, s))))
+    expect_equal(length(cxplot_list$data), nrow(d) + 1)
+})
+
+
+test_that("gg_line_needs_segments detects lines that cannot share the plot's y", {
+    skip_if_not_installed("ggplot2")
+
+    curve <- data.frame(wt = c(2, 3, 4), mpg = c(30, 20, 15))
+
+    gplot <- ggplot(mtcars, aes(wt, mpg)) +
+        geom_line() +
+        geom_line(data = curve) +
+        geom_line(aes(y = log(mpg))) +
+        geom_line(aes(y = hp))
+
+    expect_false(gg_line_needs_segments(gplot, 1))
+    expect_true(gg_line_needs_segments(gplot, 2))
+    expect_true(gg_line_needs_segments(gplot, 3))
+    expect_false(gg_line_needs_segments(gplot, 4))
+})
+
+
+test_that("ggplot.as.list - geom_line with its own data is emitted as segments", {
+    skip_if_not_installed("ggplot2")
+
+    curve <- data.frame(wt = seq(1.5, 5.5, length.out = 20))
+    curve$mpg <- 40 - 5 * curve$wt
+
+    # `linewidth` replaced `size` for lines in ggplot2 3.4.0
+    has_linewidth <- utils::packageVersion("ggplot2") >= "3.4.0"
+    line_layer    <- if (has_linewidth) {
+        geom_line(data = curve, colour = "red", linewidth = 1)
+    } else {
+        geom_line(data = curve, colour = "red")
+    }
+    gplot <- ggplot(mtcars, aes(wt, mpg)) + geom_point() + line_layer
+
+    line <- parse_json(ggplot.as.list(gplot))$layers[[2]]
+
+    expect_equal(line$geom, "GeomLine")
+    expect_equal(length(line$x), 19)
+    expect_equal(length(line$xend), 19)
+    expect_equal(unlist(line$x)[2], unlist(line$xend)[1])
+    expect_equal(unique(unlist(line$col)), "red")
+    if (has_linewidth) {
+        expect_equal(unique(unlist(line$linewidth)), 1)
+    }
+})
+
+
+test_that("ggplot.as.list - identity-positioned histograms emit precomputed bin bounds", {
+    skip_if_not_installed("ggplot2")
+
+    set.seed(1)
+    df <- data.frame(v = c(rnorm(50), rnorm(50, 2)), g = rep(c("a", "b"), each = 50))
+
+    # fill mapped at the plot level
+    gplot <- ggplot(df, aes(v, fill = g)) +
+        geom_histogram(position = "identity", alpha = 0.5, bins = 10)
+    layer1 <- parse_json(ggplot.as.list(gplot))$layers[[1]]
+
+    expect_equal(layer1$geom, "GeomHistogram")
+    expect_equal(layer1$fill, "g")
+    expect_equal(length(layer1$xmin), 20)
+    expect_equal(length(layer1$col), 20)
+    expect_equal(length(unique(unlist(layer1$col))), 2)
+
+    # fill mapped at the layer level
+    gplot <- ggplot(df, aes(v)) +
+        geom_histogram(aes(fill = g), position = "identity", bins = 10)
+    layer1 <- parse_json(ggplot.as.list(gplot))$layers[[1]]
+
+    expect_equal(layer1$fill, "g")
+    expect_equal(length(layer1$xmin), 20)
+
+    # overlaid histograms each with their own data
+    gplot <- ggplot(df, aes(v)) +
+        geom_histogram(data = df[df$g == "a", ], bins = 10) +
+        geom_histogram(data = df[df$g == "b", ], fill = "red", bins = 10)
+    cxplot_list <- parse_json(ggplot.as.list(gplot))
+
+    expect_equal(unlist(cxplot_list$geoms), c("GeomHistogram", "GeomHistogram"))
+    expect_equal(length(cxplot_list$layers[[1]]$xmin), 10)
+    expect_equal(unique(unlist(cxplot_list$layers[[2]]$col)), "red")
+})
+
+
+test_that("ggplot.as.list - filled contour polygons and qq lines get their own geom names", {
+    skip_if_not_installed("ggplot2")
+
+    gplot <- ggplot(faithfuld, aes(waiting, eruptions, z = density)) +
+        stat_contour(geom = "polygon", aes(fill = after_stat(level)))
+    expect_equal(unlist(parse_json(ggplot.as.list(gplot))$geoms), "GeomContourFilled")
+
+    gplot <- ggplot(mtcars, aes(sample = mpg)) + stat_qq() + stat_qq_line(geom = "path")
+    expect_equal(unlist(parse_json(ggplot.as.list(gplot))$geoms), c("GeomQq", "GeomQqLine"))
+})
+
+
+test_that("ggplot.as.list - horizontal error bars keep the data columns of their bounds", {
+    skip_if_not_installed("ggplot2")
+
+    df <- data.frame(g = c("a", "b"), lo = c(1, 2), hi = c(3, 4))
+
+    layer1 <- parse_json(ggplot.as.list(ggplot(df, aes(y = g)) +
+                                            geom_errorbar(aes(xmin = lo, xmax = hi))))$layers[[1]]
+
+    expect_equal(layer1$x, "hi")
+    expect_equal(unlist(layer1$xmin), c(1, 2))
+    expect_equal(unlist(layer1$xmax), c(3, 4))
+    expect_equal(unlist(layer1$errorPos), c(1, 2))
+})
+
+
+test_that("ggplot.as.list - reference lines take their colour from the built data when colour is mapped", {
+    skip_if_not_installed("ggplot2")
+
+    gplot <- ggplot(mtcars, aes(wt, mpg, colour = factor(cyl))) +
+        geom_point() +
+        geom_vline(xintercept = 3)
+
+    vline <- parse_json(ggplot.as.list(gplot))$layers[[2]]
+
+    expect_equal(vline$geom, "GeomVline")
+    expect_equal(vline$color, "black")
+    expect_false(is.null(vline$linetype))
+    # `linewidth` only exists from ggplot2 3.4.0
+    if (utils::packageVersion("ggplot2") >= "3.4.0") {
+        expect_false(is.null(vline$linewidth))
+    }
+})
+
+
+test_that("ggplot.as.list - sina, stream, ridge and npc-text layers from extension packages", {
+    skip_if_not_installed("ggplot2")
+    skip_if(!exists("local_mocked_bindings", where = "package:testthat"))
+
+    # stand-ins for the ggforce / ggstream / ggridges / ggpp protos
+    StatSina          <- ggproto("StatSina", StatIdentity)
+    StatStreamDensity <- ggproto("StatStreamDensity", StatIdentity)
+    GeomDensityRidges <- ggproto("GeomDensityRidges", GeomLine)
+    GeomTextNpc       <- ggproto("GeomTextNpc", GeomText,
+                                 required_aes = c("npcx", "npcy", "label"))
+    local_mocked_bindings(gg_default_aes = function(geom_name) character(0))
+
+    base <- ggplot(mtcars, aes(factor(cyl), mpg))
+
+    sina <- parse_json(ggplot.as.list(base + layer(geom = "point", stat = StatSina,
+                                                   position = "identity", params = list())))
+    expect_true(sina$layers[[1]]$sina)
+
+    stream <- parse_json(ggplot.as.list(base + layer(geom = "point", stat = StatStreamDensity,
+                                                     position = "identity", params = list())))
+    expect_true(stream$layers[[1]]$stream)
+
+    ridges <- parse_json(ggplot.as.list(ggplot(mtcars, aes(x = mpg)) +
+                                            layer(geom = GeomDensityRidges, stat = "density",
+                                                  position = "identity", params = list(n = 64))))
+    expect_equal(ridges$layers[[1]]$geom, "GeomDensityRidges")
+    expect_equal(ridges$layers[[1]]$bandwidthAdjust, diff(range(mtcars$mpg)) / 63, tolerance = 1e-3)
+
+    npc_df <- data.frame(npcx = c(0.1, 0.9), npcy = c(0.9, 0.1), lab = c("A", "B"))
+    npc <- parse_json(ggplot.as.list(ggplot(mtcars, aes(wt, mpg)) +
+                                         geom_point() +
+                                         layer(geom = GeomTextNpc, stat = "identity",
+                                               position = "identity", data = npc_df,
+                                               mapping = aes(npcx = npcx, npcy = npcy, label = lab),
+                                               inherit.aes = FALSE, params = list())))
+    expect_equal(npc$layers[[2]]$geom, "GeomTextNpc")
+    expect_equal(unlist(npc$layers[[2]]$label), c("A", "B"))
+    expect_equal(unlist(npc$layers[[2]]$npcx), c(0.1, 0.9))
+    expect_equal(unlist(npc$layers[[2]]$npcy), c(0.9, 0.1))
+})
+
+
+test_that("ggplot.as.list - a function parameter that cannot be named is left out", {
+    skip_if_not_installed("ggplot2")
+
+    gplot <- ggplot(mtcars, aes(factor(cyl), mpg)) +
+        stat_summary(fun = function(z) mean(z), geom = "point")
+
+    layer1 <- parse_json(ggplot.as.list(gplot))$layers[[1]]
+
+    expect_equal(layer1$stat, "StatSummary")
+    expect_null(layer1[["fun"]])
+})
+
+
+test_that("gg_proc_layer falls back to the geom's default shape and colour", {
+    skip_if_not_installed("ggplot2")
+    skip_if(!exists("local_mocked_bindings", where = "package:testthat"))
+
+    gplot <- ggplot(mtcars, aes(wt, mpg, shape = factor(cyl))) +
+        geom_point() +
+        geom_line(data = mtcars[0, ])
+
+    local_mocked_bindings(gg_default_aes = function(geom_name) c(shape = "2", colour = "\"red\""))
+    cxplot_list <- parse_json(suppressWarnings(ggplot.as.list(gplot)))
+
+    expect_equal(cxplot_list$layers[[1]]$shape, "triangle")
+    # zero-row layer: no built colour, so the default (quotes stripped) is used
+    expect_equal(cxplot_list$layers[[2]]$color, "red")
+
+    local_mocked_bindings(gg_default_aes = function(geom_name) c(shape = "99"))
+    cxplot_list <- parse_json(suppressWarnings(ggplot.as.list(gplot)))
+
+    expect_equal(cxplot_list$layers[[1]]$shape, "circle")
+})
+
+
+test_that("gg_default_aes reads survminer's GeomConfint", {
+    skip_if_not_installed("survminer")
+
+    # expect_error(..., NA) also works on testthat versions without expect_no_error()
+    expect_error(res <- gg_default_aes("GeomConfint"), NA)
+    expect_true(is.list(res) || is.character(res))
+})
+
+
+test_that("gg_trained_scale returns the scale for an aesthetic or NULL", {
+    skip_if_not_installed("ggplot2")
+
+    expect_null(gg_trained_scale(list(NULL, NULL, list(scales = list(scales = list()))), "fill"))
+
+    bld <- ggplot_build(ggplot(mtcars, aes(wt, mpg, colour = factor(cyl))) + geom_point())
+    expect_true("colour" %in% gg_trained_scale(bld, "colour")$aesthetics)
+    expect_null(gg_trained_scale(bld, "fill"))
+})
+
+
+test_that("gg_scale_transform_name and gg_scale_transform_inverse read either transform field", {
+    expect_equal(gg_scale_transform_name(list(transformation = list(name = "log-10"))), "log-10")
+    expect_equal(gg_scale_transform_name(list(trans = list(name = "sqrt"))), "sqrt")
+    expect_null(gg_scale_transform_name(list()))
+
+    expect_identical(gg_scale_transform_inverse(list(trans = list(inverse = sqrt))), sqrt)
+    expect_identical(gg_scale_transform_inverse(list(transformation = list(inverse = exp))), exp)
+    expect_null(gg_scale_transform_inverse(list(transformation = list(inverse = "not a function"))))
+    expect_null(gg_scale_transform_inverse(list()))
+})
+
+
+test_that("gg_shape_names and gg_linetype_names map codes to CanvasXpress names", {
+    expect_equal(gg_shape_names(c(0, 1, 16, "square", 99, -5)),
+                 c("square", "circle", "circle", "square", "circle", "circle"))
+
+    expect_equal(gg_linetype_names(c("22", 2, "solid", "dotdash", "unknown")),
+                 c("dashed", "dashed", "solid", "dotdash", "solid"))
+})
+
+
+test_that("gg_scale_color_var and gg_order_scale_colors follow the colour variable's levels", {
+    skip_if_not_installed("ggplot2")
+
+    df <- data.frame(x = 1:3, y = 1:3,
+                     f = factor(c("b", "a", "c"), levels = c("c", "b", "a")),
+                     s = c("b", "a", "c"))
+    colours <- list(a = "red", b = "blue", c = "green")
+
+    no_colour <- ggplot(df, aes(x, y)) + geom_point()
+    expect_null(gg_scale_color_var(no_colour))
+    expect_null(gg_order_scale_colors(no_colour, colours))
+
+    by_factor <- ggplot(df, aes(x, y)) + geom_point(aes(colour = factor(f)))
+    expect_equal(gg_scale_color_var(by_factor), "f")
+    expect_equal(gg_order_scale_colors(by_factor, colours), c("green", "blue", "red"))
+
+    # a character column is ordered alphabetically
+    by_char <- ggplot(df, aes(x, y, fill = s)) + geom_point()
+    expect_equal(gg_order_scale_colors(by_char, colours), c("red", "blue", "green"))
+
+    # a level without a colour means the scale cannot be re-ordered
+    expect_null(gg_order_scale_colors(by_char, list(a = "red", b = "blue")))
+
+    # a mapping that is not a data column
+    not_a_column <- ggplot(df, aes(x, y, colour = "constant")) + geom_point()
+    expect_null(gg_scale_color_var(not_a_column))
+})
+
+
+test_that("gg_axis_labels_relabelled detects genuine axis relabels", {
+    expect_false(gg_axis_labels_relabelled(c(1, 2), NULL))
+    expect_false(gg_axis_labels_relabelled(c(1, 2), c("1")))
+    expect_false(gg_axis_labels_relabelled(c(1, 2), c("1", "2")))
+    expect_true(gg_axis_labels_relabelled(c(1, 2), c("one", "two")))
+    expect_true(gg_axis_labels_relabelled(c(1, 2), c("1", "3")))
+    # out-of-range (NA) breaks are ignored
+    expect_false(gg_axis_labels_relabelled(c(NA, 2), c("anything", "2")))
+
+    expect_equal(gg_axis_labels_text(list("a", quote(x^2))), c("a", "x<sup>2</sup>"))
+})
+
+
+test_that("gg_apply_x_scale_labels leaves cx unchanged when it does not apply", {
+    base <- list(
+        geoms  = "GeomBoxplot",
+        aes    = list(x = "grp"),
+        layers = list(),
+        data   = matrix(c("grp", "y", "1", "10", "2", "20"), ncol = 2, byrow = TRUE),
+        order  = list(xLabels = c("Control", "Treatment")),
+        scales = list(xAxisSetValues = c(1, 2))
+    )
+
+    # not a 1D geom
+    cx <- modifyList(base, list(geoms = "GeomPoint"))
+    expect_identical(gg_apply_x_scale_labels(NULL, cx), cx)
+
+    # no x variable anywhere
+    cx <- base
+    cx$aes <- list()
+    cx$layers <- list(list(y = "y"))
+    expect_identical(gg_apply_x_scale_labels(NULL, cx), cx)
+
+    # x variable is not a data column
+    cx <- modifyList(base, list(aes = list(x = "other")))
+    expect_identical(gg_apply_x_scale_labels(NULL, cx), cx)
+
+    # labels identical to the break codes
+    cx <- modifyList(base, list(order = list(xLabels = c("1", "2"))))
+    expect_identical(gg_apply_x_scale_labels(NULL, cx), cx)
+
+    # an x value that is not one of the breaks (continuous axis)
+    cx <- base
+    cx$data[3, 1] <- "2.5"
+    expect_identical(gg_apply_x_scale_labels(NULL, cx), cx)
+
+    # no breaks
+    cx <- base
+    cx$scales <- list()
+    expect_identical(gg_apply_x_scale_labels(NULL, cx), cx)
+})
+
+
+test_that("gg_apply_scale_labels skips non-discrete scales", {
+    mock_scale <- list(aesthetics = "colour",
+                       palette    = function(n) c(NS = "#111111"),
+                       labels     = c("Not Significant"))
+    class(mock_scale) <- "ScaleContinuous"
+
+    cx <- list(layers = list(list(colour = "grp")),
+               meta   = list(grp = TRUE),
+               data   = matrix(c("x", "grp", "1", "NS"), ncol = 2, byrow = TRUE),
+               order  = list(grp = "NS"),
+               scales = list(colorKey = list(NS = "#111111")))
+
+    expect_identical(gg_apply_scale_labels(list(scales = list(scales = list(mock_scale))), cx), cx)
+    expect_identical(gg_apply_scale_labels(list(scales = list(scales = list())), cx), cx)
+})
+
+
+test_that("gg_order carries the ggsankey style, node colours and legend title", {
+    skip_if_not_installed("ggplot2")
+
+    gplot <- ggplot(mtcars, aes(wt, mpg)) + geom_point()
+    bld   <- ggplot_build(gplot)
+
+    expect_null(gg_order(gplot, bld)$sankeyStyle)
+
+    attr(gplot, "cx_sankey_style")        <- "ggsankey"
+    attr(gplot, "cx_sankey_node_levels")  <- factor(c("A", "B"))
+    attr(gplot, "cx_sankey_node_colors")  <- c("#FF0000", "#00FF00")
+    attr(gplot, "cx_sankey_legend_title") <- "Node"
+
+    res <- gg_order(gplot, bld)
+
+    expect_equal(res$sankeyStyle, "ggsankey")
+    expect_equal(res$sankeyNodeLevels, c("A", "B"))
+    expect_equal(res$sankeyNodeColors, c("#FF0000", "#00FF00"))
+    expect_equal(res$sankeyNodeLegendTitle, "Node")
+
+    # style without node colours or legend title
+    attr(gplot, "cx_sankey_node_colors")  <- NULL
+    attr(gplot, "cx_sankey_legend_title") <- NULL
+
+    res <- gg_order(gplot, bld)
+
+    expect_equal(res$sankeyStyle, "ggsankey")
+    expect_null(res$sankeyNodeLevels)
+    expect_null(res$sankeyNodeLegendTitle)
+})
+
+
+test_that("gg_facet uses both ncol and nrow when given and reads per-strip colours", {
+    skip_if_not_installed("ggplot2")
+
+    gplot <- ggplot(mtcars, aes(wt, mpg)) + geom_point() + facet_wrap(~cyl, ncol = 2, nrow = 2)
+    res   <- gg_facet(gplot)
+
+    expect_equal(res$facetCols, 2)
+    expect_equal(res$facetRows, 2)
+    expect_equal(res$facetTopology, "2X2")
+
+    expect_null(gg_facet_wrap_vars(ggplot(mtcars, aes(wt, mpg)) + geom_point()))
+
+    # Stand-in for a ggh4x facet_wrap2(strip = strip_themed(...)) facet. ggh4x itself is
+    # NOT loaded here: loading it registers extra global theme elements, which changes
+    # every later ggplot.as.list() output (and breaks the golden fixture test).
+    gplot <- list(data  = mtcars,
+                  facet = mock_facet_wrap2(list(cyl = rlang::quo(cyl)),
+                                           list(list(fill = "red"),
+                                                list(fill = "green"),
+                                                list(fill = "blue"))))
+
+    expect_equal(gg_facet(gplot)$stripBackgroundColors,
+                 list(`4` = "red", `6` = "green", `8` = "blue"))
+})
+
+
+test_that("gg_strip_colors returns NULL when the strip colours cannot be mapped", {
+    cyl_facet <- list(cyl = rlang::quo(cyl))
+    fills     <- list(list(fill = "red"), list(fill = "green"), list(fill = "blue"))
+
+    # not a FacetWrap2 facet
+    expect_null(gg_strip_colors(list(data = mtcars, facet = NULL)))
+
+    # no themed strips
+    expect_null(gg_strip_colors(list(data = mtcars, facet = mock_facet_wrap2(cyl_facet, NULL))))
+
+    # more than one facet variable
+    two_vars <- list(cyl = rlang::quo(cyl), am = rlang::quo(am))
+    expect_null(gg_strip_colors(list(data = mtcars, facet = mock_facet_wrap2(two_vars, fills))))
+
+    # number of fills does not match the number of panels
+    expect_null(gg_strip_colors(list(data = mtcars, facet = mock_facet_wrap2(cyl_facet, fills[1:2]))))
+
+    # strips themed without a fill
+    no_fill <- list(list(colour = "red"), list(fill = NULL), list(fill = NA))
+    expect_null(gg_strip_colors(list(data = mtcars, facet = mock_facet_wrap2(cyl_facet, no_fill))))
+})
+
+
+test_that("gg_theme handles plain (non-element) theme settings", {
+    skip_if(!exists("local_mocked_bindings", where = "package:testthat"))
+
+    local_mocked_bindings(gg_fun = function(x) {
+        function(o) {
+            list(text        = list(size = 10),
+                 size        = structure(2, class = "rel"),
+                 plot.margin = c("5points", "10points"),
+                 axis.line   = "solid")
+        }
+    })
+
+    res <- gg_theme(list())
+
+    expect_equal(res$text.size, "10")
+    expect_equal(res$size, 18)              # ceiling(10 * 2 * 0.9)
+    expect_equal(res$plot.margin, 10)       # the largest margin, units removed
+    expect_equal(res$axis.line, "solid")
+})
+
+
+test_that("gg_* helpers default to the last plot", {
+    skip_if_not_installed("ggplot2")
+
+    gplot <- ggplot(mtcars, aes(wt, mpg, colour = factor(cyl))) + geom_point()
+    bld   <- ggplot_build(gplot)
+    ggplot2::set_last_plot(gplot)
+
+    expect_equal(gg_order(b = bld), gg_order(gplot, bld))
+    expect_null(gg_facet())
+    expect_equal(gg_theme(), gg_theme(gplot))
+    expect_equal(gg_coordinates(), gg_coordinates(gplot))
+    expect_equal(gg_labels(), gg_labels(gplot))
+    expect_equal(gg_mapping(b = bld), gg_mapping(gplot, bld))
+    expect_equal(gg_mapping_list(), gg_mapping_list(gplot))
+    expect_equal(gg_scales(b = bld), gg_scales(gplot, bld))
+})
+
+
+test_that("gg_labels emits the caption and an empty axis title when labs() removes a mapped axis title", {
+    skip_if_not_installed("ggplot2")
+
+    res <- gg_labels(ggplot(mtcars, aes(wt, mpg)) + geom_point() + labs(caption = "Source: mtcars"))
+    expect_equal(res$citation, "Source: mtcars")
+
+    # telling a removed title from an unset one needs ggplot2::get_labs() (newer ggplot2)
+    skip_if_not(exists("get_labs", envir = asNamespace("ggplot2")),
+                "ggplot2::get_labs() is not available in this ggplot2 version")
+
+    res <- gg_labels(ggplot(mtcars, aes(wt, mpg)) + geom_point() + labs(x = NULL))
+    expect_equal(res$xAxisTitle, "")
+
+    # y only mapped by a layer
+    res <- gg_labels(ggplot(mtcars) + geom_point(aes(wt, mpg)) + labs(y = NULL))
+    expect_equal(res$yAxisTitle, "")
+
+    # an unmapped axis gets no title
+    res <- gg_labels(ggplot(mtcars, aes(wt)) + geom_blank())
+    expect_null(res$yAxisTitle)
+})
+
+
+test_that("gg_mapping_list flags constants, computed stats and factors", {
+    skip_if_not_installed("ggplot2")
+
+    res <- gg_mapping_list(ggplot(mtcars, aes(wt, colour = "red")))
+    expect_false(res$color)
+    expect_false(res$x)
+
+    res <- gg_mapping_list(ggplot(mtcars, aes(wt, after_stat(density), fill = factor(cyl))))
+    expect_false(res$y)
+    expect_true(res$fill)
+})
+
+
+test_that("gg_scales - transformed, unnamed discrete and relabelled scales", {
+    skip_if_not_installed("ggplot2")
+
+    # the `trans` argument was renamed to `transform` in ggplot2 3.5.0
+    log_fill <- if (utils::packageVersion("ggplot2") >= "3.5.0") {
+        scale_fill_gradient(transform = "log10")
+    } else {
+        scale_fill_gradient(trans = "log10")
+    }
+    gplot <- ggplot(faithfuld, aes(waiting, eruptions, fill = density)) +
+        geom_raster() +
+        log_fill
+    res <- gg_scales(gplot, ggplot_build(gplot))
+    expect_equal(res$colorSpectrumTransform, "log10")
+    expect_equal(res$colorScale, "ScaleContinuous")
+
+    gplot <- ggplot(mtcars, aes(factor(cyl), fill = factor(cyl))) +
+        geom_bar() +
+        scale_fill_brewer(palette = "Set1")
+    res <- gg_scales(gplot, ggplot_build(gplot))
+    expect_equal(length(res$colors), 3)
+    expect_null(res$colorKey)
+
+    gplot <- ggplot(mtcars, aes(wt, mpg, colour = factor(cyl))) +
+        geom_point() +
+        scale_colour_brewer(palette = "Set2")
+    res <- gg_scales(gplot, ggplot_build(gplot))
+    # a single colour scale is moved from the *2 keys to the primary ones
+    expect_equal(length(res$colors), 3)
+    expect_null(res$colors2)
+    expect_equal(res$colorScale, "ScaleDiscrete")
+
+    gplot <- ggplot(mtcars, aes(wt, mpg)) +
+        geom_point() +
+        scale_x_continuous(breaks = c(2, 4), labels = c("two", "four")) +
+        scale_y_continuous(breaks = c(15, 30), labels = c("low", "high"))
+    res <- gg_scales(gplot, ggplot_build(gplot))
+    expect_equal(res$xAxisSetLabels, c("two", "four"))
+    expect_equal(res$yAxisSetLabels, c("low", "high"))
+})
+
+
+test_that("gg_scales - fallback colours without a colour scale", {
+    skip_if_not_installed("ggplot2")
+
+    # both fill and colour are NA
+    gplot <- ggplot(mtcars, aes(wt, mpg)) + geom_point(colour = NA)
+    res   <- gg_scales(gplot, ggplot_build(gplot))
+    expect_equal(res$colorScale, "NoScale")
+    expect_null(res$cXscatterColor)
+
+    # ggalt's dumbbell repeats its single colour for the three dumbbell parts
+    o <- list(scales = list(scales = list()),
+              layers = list(list(geom = structure(list(), class = "GeomDumbbell"))))
+    b <- list(data   = list(data.frame(fill = NA, colour = "red")),
+              layout = list(coord = list(trans = list())),
+              plot   = list(scales = list(scales = list())))
+    res <- gg_scales(o, b)
+    expect_equal(res$colorScale, "NoScale")
+    expect_equal(length(res$colors), 3)
+    expect_equal(unique(unlist(res$colors)), "red")
+})
+
+
+test_that("gg_scales - coordinate transforms", {
+    skip_if_not_installed("ggplot2")
+
+    coord_fn <- if (exists("coord_transform", envir = asNamespace("ggplot2"))) {
+        ggplot2::coord_transform
+    } else {
+        ggplot2::coord_trans
+    }
+    gplot <- ggplot(mtcars, aes(wt, mpg)) + geom_point() + coord_fn(x = "log10", y = "sqrt")
+    res   <- gg_scales(gplot, ggplot_build(gplot))
+
+    expect_equal(res$xAxisTransform, "log10")
+    expect_equal(res$yAxisTransform, "sqrt")
+    expect_true(res$xAxisTransformLinearTicks)
+    expect_true(res$yAxisTransformLinearTicks)
+})
+
+
+test_that("gg_coordinates reads polar coordinate settings", {
+    skip_if_not_installed("ggplot2")
+
+    res <- gg_coordinates(ggplot(mtcars, aes(factor(1), fill = factor(cyl))) +
+                              geom_bar() +
+                              coord_polar(theta = "y"))
+
+    expect_equal(res$theta, "y")
+    expect_equal(res$r, "x")
+    expect_equal(res$start, 0)
+    expect_equal(res$direction, 1)
+    expect_null(res$flip)
+})
+
+
+test_that("data_to_matrix handles an empty plot and computed layer aesthetics", {
+    skip_if_not_installed("ggplot2")
+
+    res <- data_to_matrix(ggplot(), NULL)
+    expect_equal(length(res), 0)
+
+    gplot <- ggplot(mtcars, aes(wt, mpg)) + geom_point(aes(size = hp / 10))
+    bld   <- ggplot_build(gplot)
+    res   <- data_to_matrix(gplot, bld)
+
+    # the computed aesthetic is added as a column holding the layer's built values
+    column <- match("hp/10", res[1, ])
+    expect_false(is.na(column))
+    expect_equal(as.numeric(res[-1, column]), bld$data[[1]]$size)
+})
