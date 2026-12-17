@@ -2643,6 +2643,21 @@ cXcontour6 <- function() {
   )
 }
 
+cXcontour7 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-contour7-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    contourLevelNumber=5,
+    curvedContourLabels=TRUE,
+    graphType="Contour",
+    showContourDataPoints=TRUE,
+    showContourLevel=TRUE,
+    xAxis=list("eruptions"),
+    yAxis=list("waiting")
+  )
+}
+
 cXcorrelation1 <- function() {
   library(canvasXpress)
   y=read.table("https://www.canvasxpress.org/data/r/cX-generic-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
@@ -3091,6 +3106,81 @@ cXdensity15 <- function() {
     showHistogramDensity=TRUE,
     showHistogramMedian=FALSE,
     xAxis=list("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width")
+  )
+}
+
+cXdensity16 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-density16-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  z=read.table("https://www.canvasxpress.org/data/r/cX-density16-var.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    varAnnot=z,
+    colorBy="Species",
+    colors=list("rgb(248,118,109)", "rgb(0,186,56)", "rgb(97,156,255)"),
+    graphType="Scatter2D",
+    hideHistogram=TRUE,
+    histogramStat="density",
+    lineLabelAlign="left",
+    lineLabelBaseline="top",
+    segregateSamplesBy=list("sample"),
+    showFilledHistogramDensity=FALSE,
+    showHistogram="Species",
+    showHistogramDensity=TRUE,
+    showHistogramMedian=FALSE,
+    showLegend=FALSE,
+    showLineLabels=TRUE,
+    xAxis=list("Sepal.Length")
+  )
+}
+
+cXdensity17 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-density17-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  z=read.table("https://www.canvasxpress.org/data/r/cX-density17-var.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    varAnnot=z,
+    colorBy="Species",
+    colors=list("rgb(248,118,109)", "rgb(0,186,56)", "rgb(97,156,255)"),
+    graphType="Scatter2D",
+    hideHistogram=TRUE,
+    histogramStat="density",
+    lineLabelAlign="center",
+    lineLabelBaseline="middle",
+    segregateSamplesBy=list("sample"),
+    showFilledHistogramDensity=FALSE,
+    showHistogram="Species",
+    showHistogramDensity=TRUE,
+    showHistogramMedian=FALSE,
+    showLegend=FALSE,
+    showLineLabels=TRUE,
+    xAxis=list("Sepal.Length")
+  )
+}
+
+cXdensity18 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-density18-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  z=read.table("https://www.canvasxpress.org/data/r/cX-density18-var.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    varAnnot=z,
+    colorBy="Species",
+    colors=list("rgb(248,118,109)", "rgb(0,186,56)", "rgb(97,156,255)"),
+    graphType="Scatter2D",
+    hideHistogram=TRUE,
+    histogramStat="density",
+    lineLabelAlign="right",
+    lineLabelBaseline="bottom",
+    segregateSamplesBy=list("sample"),
+    showFilledHistogramDensity=FALSE,
+    showHistogram="Species",
+    showHistogramDensity=TRUE,
+    showHistogramMedian=FALSE,
+    showLegend=FALSE,
+    showLineLabels=TRUE,
+    xAxis=list("Sepal.Length")
   )
 }
 
@@ -4614,6 +4704,152 @@ cXgenome4 <- function() {
     data=genome,
     background="rgb(245,245,245)",
     graphType="Genome",
+    ideogramShowFullChromosome=TRUE,
+    showIdeogram=TRUE
+  )
+}
+
+cXgenome5 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome5.json")
+  canvasXpress(
+    data=genome,
+    background="rgb(255,255,255)",
+    decorations=list(line=list(list(color="rgb(169,169,169)", type="dashed", width=1, y=7.30103)), marker=list(list(color="rgb(0,0,0)", offsetX=28, offsetY=24, text="rs1011063", type="text", x=21963869, y=21.995))),
+    featurePriority=list("UBE2L3", "protein_coding"),
+    featureStaggered=TRUE,
+    genomeTicks=8,
+    genomeTicksUnit="Mb",
+    genomeTrackPadding=0.04,
+    graphType="Genome",
+    subtracksMaxDefault=8,
+    xAxisLineBottomShow=TRUE,
+    xAxisTitle="Chromosome 22 (Mb)",
+    yAxisLineLeftShow=TRUE,
+    yAxisLineRightShow=TRUE
+  )
+}
+
+cXgenome6 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome6.json")
+  canvasXpress(
+    data=genome,
+    background="rgb(255,255,255)",
+    decorations=list(line=list(list(color="rgb(169,169,169)", type="dashed", width=1, y=7.30103))),
+    featurePriority=list("UBE2L3", "protein_coding"),
+    featureStaggered=TRUE,
+    genomeTicks=8,
+    genomeTicksPosition="track",
+    genomeTicksUnit="Mb",
+    genomeTrackPadding=0.04,
+    graphType="Genome",
+    subtracksMaxDefault=8,
+    xAxisLineBottomShow=TRUE,
+    xAxisTitle="Chromosome 22 (Mb)",
+    yAxisLineLeftShow=TRUE
+  )
+}
+
+cXgenome7 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome7.json")
+  canvasXpress(
+    data=genome,
+    background="rgb(255,255,255)",
+    decorations=list(line=list(list(color="rgb(169,169,169)", type="dashed", width=1, y=7.30103)), marker=list(list(color="rgb(0,0,0)", offsetX=28, offsetY=24, text="rs1011063", type="text", x=21963869, y=21.995))),
+    featurePriority=list("UBE2L3", "protein_coding"),
+    featureStaggered=TRUE,
+    genomeTicks=8,
+    genomeTicksPosition="track",
+    genomeTicksUnit="Mb",
+    genomeTrackPadding=0.06,
+    graphType="Genome",
+    subtracksMaxDefault=8,
+    xAxisLineBottomShow=TRUE,
+    xAxisLineTopShow=TRUE,
+    xAxisTitle="Chromosome 22 (Mb)",
+    yAxisLineLeftShow=TRUE,
+    yAxisLineRightShow=TRUE
+  )
+}
+
+cXgenome8 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome8.json")
+  canvasXpress(
+    data=genome,
+    background="rgb(255,255,255)",
+    featurePriority=list("protein_coding", "lincRNA"),
+    featureStaggered=TRUE,
+    genomeTicks=8,
+    genomeTicksUnit="kb",
+    genomeTrackPadding=0.06,
+    graphType="Genome",
+    subtracksMaxDefault=8,
+    xAxisLineBottomShow=TRUE,
+    xAxisTitle="Chromosome 22 (kb)",
+    yAxisLineLeftShow=TRUE
+  )
+}
+
+cXgenome9 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome9.json")
+  canvasXpress(
+    data=genome,
+    featureSeqLogoShowAxis=TRUE,
+    graphType="Genome",
+    setMinX=199,
+    xAxisTitle="Chromosome position (bp)"
+  )
+}
+
+cXgenome10 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome10.json")
+  canvasXpress(
+    data=genome,
+    background="rgb(255,255,255)",
+    featureArrowheadWidth=14,
+    featureHeightDefault=16,
+    featureLegend=TRUE,
+    featureStaggered=TRUE,
+    featureStyle="arrow",
+    graphType="Genome"
+  )
+}
+
+cXgenome11 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome11.json")
+  canvasXpress(
+    data=genome,
+    background="rgb(245,245,245)",
+    graphType="Genome",
+    ideogramHighlights=list(list(color="rgb(255,0,0)", end=123605522, label="Focal amplification", start=41527210), list(color="rgb(214,39,40)", group="Pathogenic", position=18336050), list(group="Pathogenic", position=156568907), list(color="rgb(44,160,44)", group="Benign", position=187155854), list(color="rgb(150,150,150)", group="Uncertain significance", position=225000000)),
+    ideogramShowFullChromosome=TRUE,
+    showIdeogram=TRUE
+  )
+}
+
+cXgenome13 <- function() {
+  library(canvasXpress)
+  library(jsonlite)
+  genome <- read_json("https://www.canvasxpress.org/data/r/cX-genome13.json")
+  canvasXpress(
+    data=genome,
+    background="rgb(245,245,245)",
+    graphType="Genome",
+    ideogramChromosomeNumber="all",
+    ideogramLayoutColumns=3,
     ideogramShowFullChromosome=TRUE,
     showIdeogram=TRUE
   )
@@ -6156,6 +6392,24 @@ cXline9 <- function() {
   )
 }
 
+cXline10 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-line10-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    colors=list("rgb(248,118,109)", "rgb(0,186,56)", "rgb(97,156,255)"),
+    graphOrientation="vertical",
+    graphType="Line",
+    lineLabelAlign="left",
+    lineType="spline",
+    showDataPoints=FALSE,
+    showLegend=FALSE,
+    showLineLabels=TRUE,
+    xAxisTitle="density",
+    yAxisTitle="Sepal.Length"
+  )
+}
+
 cXlinearfit1 <- function() {
   library(canvasXpress)
   y=read.table("https://www.canvasxpress.org/data/r/cX-mtcars-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
@@ -6255,6 +6509,42 @@ cXlollipop2 <- function() {
     xAxisGridMajorShow=FALSE,
     xAxisGridMinorShow=FALSE,
     xAxisShow=FALSE
+  )
+}
+
+cXmanhattan1 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-manhattan1-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    chromosomeLengths=list(1500, 1191, 1040, 945, 877, 825, 784, 750, 721, 696, 674, 655, 638, 622, 608, 595, 583, 572, 562, 553, 544, 535),
+    decorations=list(line=list(list(color="rgb(255,0,0)", width=1, y=7), list(color="rgb(0,0,255)", width=1, y=5))),
+    graphType="Scatter2D",
+    manhattanMarkerChromosomeNumber="Chr",
+    manhattanMarkerLogPValue="-log10(pValue)",
+    manhattanMarkerPosition="Pos",
+    scatterOutlineThreshold=5000,
+    scatterType="manhattan",
+    title="Manhattan Plot"
+  )
+}
+
+cXmanhattan2 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-manhattan2-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    chromosomeLengths=list(249000000, 243000000, 198000000, 190000000, 181000000, 170000000, 159000000, 145000000, 138000000, 133000000, 135000000, 133000000, 114000000, 107000000, 101000000, 90000000, 83000000, 80000000, 58000000, 64000000, 46000000, 50000000),
+    graphType="Scatter2D",
+    manhattanMarkerChromosomeNumber="chr",
+    manhattanMarkerLogPValue="GWAS A",
+    manhattanMarkerLogPValueBottom="GWAS B",
+    manhattanMarkerPosition="pos",
+    scatterOutlineThreshold=5000,
+    scatterType="miami",
+    showLegend=FALSE,
+    title="Miami Plot — two GWAS compared",
+    yAxisTitle="-log10(p-value)"
   )
 }
 
@@ -8256,6 +8546,19 @@ cXpie5 <- function() {
   )
 }
 
+cXpyramid1 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-pyramid1-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    graphOrientation="horizontal",
+    graphType="Pyramid",
+    smpTitle="Age band",
+    title="Population Pyramid",
+    xAxisTitle="Population (thousands)"
+  )
+}
+
 cXradar1 <- function() {
   library(canvasXpress)
   y=read.table("https://www.canvasxpress.org/data/r/cX-generic-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
@@ -10185,6 +10488,50 @@ cXscatter2d42 <- function() {
   )
 }
 
+cXscatter2d43 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-scatter2d43-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    graphType="Scatter2D",
+    showLegend=TRUE,
+    title="Sepal Length by Species",
+    xAxis=list("Species"),
+    yAxis=list("Sepal.Length")
+  )
+}
+
+cXscatter2d44 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-scatter2d44-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  z=read.table("https://www.canvasxpress.org/data/r/cX-scatter2d44-var.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    varAnnot=z,
+    colorBy="Series",
+    colors=list("#FF851B", "#1f77e0"),
+    dataPointSize=0,
+    decorations=list(segment=list(list(cap=TRUE, capSize=5, color="#2ECC40", point="mid", pointSize=9, tooltip="WHG 0.65 (95% CI 0.60-0.70)", width=2, x=7500, x2=7500, y=0.6, y2=0.7), list(cap=TRUE, capSize=5, color="#D4A017", point="mid", pointSize=9, tooltip="EEF 0.37 (95% CI 0.33-0.41)", width=2, x=6000, x2=6000, y=0.33, y2=0.41), list(cap=TRUE, capSize=5, color="#F0126E", point="mid", pointSize=9, tooltip="Steppe 0.19 (95% CI 0.145-0.235)", width=2, x=5000, x2=5000, y=0.145, y2=0.235))),
+    graphType="Scatter2D",
+    lineBy="LineGroup",
+    linePatterns=list("solid"),
+    lineThickness=2,
+    ribbonBy=list("Upper", "Lower"),
+    ribbonByType="area",
+    setMaxX=10000,
+    setMaxY=0.72,
+    setMinX=0,
+    setMinY=0,
+    showLegend=FALSE,
+    title="Allele-frequency trajectory with segment error-bar markers",
+    xAxis=list("Date"),
+    xAxisTitle="Date (years before present)",
+    xAxisTransform="reverse",
+    yAxis=list("Frequency"),
+    yAxisTitle="Derived allele frequency"
+  )
+}
+
 cXscatter3d1 <- function() {
   library(canvasXpress)
   y=read.table("https://www.canvasxpress.org/data/r/cX-irist-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
@@ -10391,6 +10738,49 @@ cXscatterbubble2d3 <- function() {
     yAxis=list("GDPPerCapita"),
     yAxisTransform="log2",
     zAxis=list("Population")
+  )
+}
+
+cXslope1 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-slope1-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    graphType="Slope",
+    title="Slope Chart",
+    xAxisTitle="Year",
+    yAxisTitle="Market Share (%)"
+  )
+}
+
+cXsparklines1 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-sparklines1-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  x=read.table("https://www.canvasxpress.org/data/r/cX-sparklines1-smp.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    smpAnnot=x,
+    graphType="Sparklines",
+    segregateSamplesBy=list("Channel"),
+    sparklineBaseline="mean",
+    sparklineMarkers="endpoints",
+    sparklineType="line",
+    title="Monthly sessions by channel"
+  )
+}
+
+cXsparklines2 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-sparklines2-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  x=read.table("https://www.canvasxpress.org/data/r/cX-sparklines2-smp.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    smpAnnot=x,
+    graphType="Sparklines",
+    segregateSamplesBy=list("Region"),
+    sparklineAggregate="mean",
+    sparklineType="winloss",
+    title="Quarterly revenue change by region (win / loss)"
   )
 }
 
@@ -11307,6 +11697,22 @@ cXstreamgraph7 <- function() {
     yAxisTickTopShow=FALSE,
     yAxisTicks=0,
     yAxisTitle=FALSE
+  )
+}
+
+cXstripplot1 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-stripplot1-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  x=read.table("https://www.canvasxpress.org/data/r/cX-stripplot1-smp.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    smpAnnot=x,
+    colorBy="Group",
+    graphOrientation="vertical",
+    graphType="StripPlot",
+    groupingFactors=list("Group"),
+    title="Strip Plot",
+    yAxisTitle="Score"
   )
 }
 
@@ -12811,6 +13217,23 @@ cXupset2 <- function() {
     graphType="Heatmap",
     heatmapType="upset",
     xAxis=list("TTN", "PTEN", "TP53", "EGFR", "MUC16", "FLG", "RYR2", "PCLO", "PIK3R1", "PIK3CA", "NF1", "MUC17", "HMCN1", "SPTA1", "USH2A", "RB1", "PKHD1", "OBSCN", "AHNAK2", "RYR3", "RELN", "FRAS1", "GPR98", "DNAH5", "ATRX", "APOB", "TCHH", "SYNE1", "LRP2", "KEL", "HRNR", "DNAH3", "COL6A3", "MUC5B", "LAMA1", "DSP", "DNAH8", "CNTNAP2", "SDK1", "NBPF10", "DNAH2", "NLRP5", "MLL3", "IDH1", "HCN1", "FCGBP", "DOCK5", "RIMS2", "PCDHA1", "MXRA5", "HEATR7B2", "GRIN2A", "FGD5", "TMEM132D", "STAG2", "SEMA3C", "SCN9A", "PRDM9", "POM121L12", "PIK3CG", "PDGFRA", "GABRA6", "FLG2", "FBN3", "FBN2", "FAT2", "DNAH11", "DMD", "COL1A2", "ABCC9", "XIRP2", "TSHZ2", "TEX15", "SLIT3", "RBM47", "PIK3C2G", "PCDH11X", "MYH2", "MACF1", "KSR2", "DNAH9", "DCHS2", "CSMD3", "CDH18", "BCOR", "AHNAK", "ZAN", "TRRAP", "THSD7B", "TAF1L", "SPAG17", "SLCO5A1", "SCN10A", "RYR1", "RIMBP2", "PLEKHG4B", "PCDHB7", "NPTX2", "NOS1", "LZTR1")
+  )
+}
+
+cXupset3 <- function() {
+  library(canvasXpress)
+  y=read.table("https://www.canvasxpress.org/data/r/cX-upset3-dat.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  z=read.table("https://www.canvasxpress.org/data/r/cX-upset3-var.txt", header=TRUE, sep="\t", quote="", row.names=1, fill=TRUE, check.names=FALSE, stringsAsFactors=FALSE)
+  canvasXpress(
+    data=y,
+    varAnnot=z,
+    graphType="Heatmap",
+    heatmapType="upset",
+    nUpSetIntersections=11,
+    upsetAnnotationPanels=list(list(color="rgb(255,255,255)", label="Length", type="boxplot"), list(color="rgb(255,255,255)", label="Rating", type="violin")),
+    upsetMinSize=10,
+    upsetQueries=list(list(color="red", intersect=list("Drama", "Comedy"), onlyComponents=list("intersections_matrix", "Intersection size")), list(fill="blue", set="Drama"), list(fill="yellow", intersect=list("Romance", "Drama"), onlyComponents=list("Length"))),
+    xAxis=list("Action", "Animation", "Comedy", "Drama", "Documentary", "Romance")
   )
 }
 

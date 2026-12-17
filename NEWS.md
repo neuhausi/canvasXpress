@@ -11,10 +11,8 @@ For detailed information on changes to the stand-alone JavaScript CanvasXpress l
 
 ---
 
-## (development version)
-* `cx_dashboard()`: fixed a dashboard build on a large dataset aborting with "Fetching dashboard spec part N failed: no result". The server holds a big result and the client pulls it in many small pieces; a burst could trip the server's per-minute rate limit mid-fetch (HTTP 429) and fail the whole dashboard. A throttled piece is now retried with backoff (honouring `Retry-After`) instead; a genuine error still stops.
-
----
+## v1.76.0
+* Updated CanvasXpress JS and CSS libraries to v76.0
 
 ## v1.74.3
 * Updated CanvasXpress JS and CSS libraries to v74.3

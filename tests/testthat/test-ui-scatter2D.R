@@ -162,3 +162,23 @@ test_that("cXscatter2d38", {
 test_that("cXscatter2d39", {
     check_ui_test(cXscatter2d39())
 })
+
+test_that("cXscatter2d40", {
+    check_ui_test(cXscatter2d40())
+})
+
+test_that("cXscatter2d41", {
+    check_ui_test(cXscatter2d41())
+})
+
+test_that("cXscatter2d42", {
+    check_ui_test(cXscatter2d42())
+})
+
+test_that("cXscatter2d43", {
+    check_ui_test(cXscatter2d43())
+})
+
+test_that("cXscatter2d44", {
+    check_ui_test(cXscatter2d44())
+})

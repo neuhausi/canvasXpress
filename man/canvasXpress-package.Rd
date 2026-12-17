@@ -32,6 +32,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Connie Brett \email{connie@aggregate-genius.com}
   \item Isaac Neuhaus \email{imnphd@gmail.com}
 }
 

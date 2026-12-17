@@ -23,7 +23,7 @@
 #'   cat(ggplot.decompiled(p, "mtcars"))
 #' }
 #'
-#' @export
+#' @export ggplot.decompiled
 ggplot.decompiled <- function(o, data_name = "dat") { # nolint: object_name_linter.
 
   if (!requireNamespace("ggplot2", quietly = TRUE)) {

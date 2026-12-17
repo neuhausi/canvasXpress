@@ -18,3 +18,5 @@
 ^\.lintr$
 ^\.git$
 ^CITATION\.cff$
+^\.Rhistory$
+^\.RData$
