@@ -1,7 +1,7 @@
 {
- "x-cx-version": "77",
+ "x-cx-version": "77.1",
  "generatedBy": "tools/schema/generate-rd.js",
- "count": 1881,
+ "count": 1892,
  "parameters": [
   {
    "parameter": "Rdataset",
@@ -4009,6 +4009,7 @@
     "sequence",
     "triangle",
     "line",
+    "segment",
     false
    ],
    "description": "Default type for the feature in the genome browser"
@@ -8430,6 +8431,18 @@
    "description": "Name of the sample used in ratio transformation. Almost private parameters used within the different CanvasXpress UIs"
   },
   {
+   "parameter": "referenceLineWidth",
+   "type": "number|boolean",
+   "default": 1,
+   "description": "Line width in pixels of the ploidy reference line drawn by referenceValue on a genome \"segment\" track"
+  },
+  {
+   "parameter": "referenceValue",
+   "type": "number|boolean",
+   "default": null,
+   "description": "Copy-number value at which to draw a dashed horizontal ploidy reference line on a genome track of type \"segment\", on the track's own value scale. Off by default; a value outside the track value range is not drawn. Set per track (track.referenceValue)"
+  },
+  {
    "parameter": "regressionFitEquationPosition",
    "type": "string|boolean",
    "default": "top",
@@ -9098,6 +9111,30 @@
    "type": "string|boolean",
    "default": "#aaaaaa",
    "description": "Color for the Thumb hover color for custom scrollbars"
+  },
+  {
+   "parameter": "segmentColors",
+   "type": "object|boolean",
+   "default": {},
+   "description": "Map of copy-number event-type name to colour (hex or rgb) for genome tracks of type \"segment\", keyed by each segment feature's \"annotation\" field (for example {\"AMP\":\"#D7191C\",\"DEL\":\"#2C7BB6\"}). Overrides the built-in default palette (NEUT/AMP/DEL/LOH/HOMDEL/HETDEL/AMP-LOH/NEUT-LOH); an annotation that matches neither falls back to the foreground colour. May also be set per track (track.segmentColors)"
+  },
+  {
+   "parameter": "segmentHeight",
+   "type": "number|boolean",
+   "default": 6,
+   "description": "Height in pixels of each copy-number segment bar drawn on a genome track of type \"segment\". Each segment spans its start..end genomic coordinates at a y position equal to its total copy-number value on the track value scale"
+  },
+  {
+   "parameter": "segmentTinyFraction",
+   "type": "number|boolean",
+   "default": 0.005,
+   "description": "Fraction of the visible genomic span below which a copy-number segment (genome \"segment\" track) renders as a diamond glyph instead of a bar, so focal events stay visible at genome scale. Measured against the drawn plot width in pixels, floored at 3px; the reclassification is view-dependent (zooming in widens a focal segment past the threshold and it reverts to a bar)"
+  },
+  {
+   "parameter": "segmentTinySize",
+   "type": "number|boolean",
+   "default": 7,
+   "description": "Diameter in pixels of the diamond glyph a focal (sub-threshold) copy-number segment renders as on a genome \"segment\" track (see segmentTinyFraction)"
   },
   {
    "parameter": "segregateLevelOrder",
@@ -10098,6 +10135,12 @@
    "type": "boolean",
    "default": false,
    "description": "Flag to show/hide the transitions for the graphs"
+  },
+  {
+   "parameter": "showTransparencyLegend",
+   "type": "boolean",
+   "default": true,
+   "description": "Flag to show/hide the legend transparency"
   },
   {
    "parameter": "showValueOverlays",
@@ -11453,16 +11496,48 @@
    "description": "How showTransition animates a re-render: \"morph\" (default) interpolates each mark from its old to its new position; \"crossfade\" dissolves the whole previous frame into the new one (a raster blend) — smoother for composite graphs whose marks change shape/count between renders"
   },
   {
+   "parameter": "transparencies",
+   "type": "array|boolean|string|number",
+   "default": [
+    0.15,
+    0.3,
+    0.45,
+    0.6,
+    0.75,
+    0.9,
+    1
+   ],
+   "description": "Array with opacity (alpha) values between 0 and 1 used to set the point transparency with transparencyBy. The order dictates the utilization in the visualization"
+  },
+  {
    "parameter": "transparency",
    "type": "number|boolean",
    "default": null,
    "description": "Unit interval or fraction of transparency applied to all elements in the visualizations"
   },
   {
+   "parameter": "transparencyBy",
+   "type": "string|boolean",
+   "default": false,
+   "description": "Name of a variable annotation or a sample name or the string variable to set the opacity (alpha) of the data points independently of the color. Use it to encode a numeric variable through point transparency in scatter plots"
+  },
+  {
+   "parameter": "transparencyByContinuous",
+   "type": "boolean",
+   "default": true,
+   "description": "Flag to show the transparency data continuously as opposed to by binning the transparencies"
+  },
+  {
    "parameter": "transparencyHidden",
    "type": "number|boolean",
    "default": 0.1,
    "description": "Unit interval or fraction of transparency applied to elements that are hidden"
+  },
+  {
+   "parameter": "transparencyLegendTitle",
+   "type": "string|boolean",
+   "default": false,
+   "description": "Title for the transparency legend"
   },
   {
    "parameter": "transposeData",

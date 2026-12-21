@@ -151,7 +151,7 @@ export type CXGraphType =
 
 /**
  * Full chart configuration — one property per parameter in the CanvasXpress
- * config schema (1881 keys). String enums become open literal
+ * config schema (1892 keys). String enums become open literal
  * unions (except `graphType`, which is closed); `@graphTypes` in a key's JSDoc
  * lists the graph types it applies to (absent = all). The index signature keeps
  * obfuscation aliases and any newer key valid. See `CXConfigFor<G>` for the
@@ -3073,7 +3073,7 @@ export interface CXConfig {
    * @graphTypes Genome
    * @default "line"
    */
-  featureTypeDefault?: "box" | "bar" | "heatmap" | "seqlogo" | "sequence" | "triangle" | "line" | false | (string & {});
+  featureTypeDefault?: "box" | "bar" | "heatmap" | "seqlogo" | "sequence" | "triangle" | "line" | "segment" | false | (string & {});
   /**
    * Default size in pixels of the feature width
    * @graphTypes Genome
@@ -6802,6 +6802,21 @@ export interface CXConfig {
    */
   ratioSampleReference?: string | boolean;
   /**
+   * Line width in pixels of the ploidy reference line drawn by referenceValue on a genome
+   * "segment" track
+   * @graphTypes Genome
+   * @default 1
+   */
+  referenceLineWidth?: number | boolean;
+  /**
+   * Copy-number value at which to draw a dashed horizontal ploidy reference line on a genome
+   * track of type "segment", on the track's own value scale. Off by default; a value outside
+   * the track value range is not drawn. Set per track (track.referenceValue)
+   * @graphTypes Genome
+   * @default null
+   */
+  referenceValue?: number | boolean;
+  /**
    * Position for the regression fit equation
    * @graphTypes Scatter2D
    * @default "top"
@@ -7382,6 +7397,41 @@ export interface CXConfig {
    * @default "#aaaaaa"
    */
   scrollbarThumbHoverColor?: string | boolean;
+  /**
+   * Map of copy-number event-type name to colour (hex or rgb) for genome tracks of type
+   * "segment", keyed by each segment feature's "annotation" field (for example
+   * {"AMP":"#D7191C","DEL":"#2C7BB6"}). Overrides the built-in default palette
+   * (NEUT/AMP/DEL/LOH/HOMDEL/HETDEL/AMP-LOH/NEUT-LOH); an annotation that matches neither
+   * falls back to the foreground colour. May also be set per track (track.segmentColors)
+   * @graphTypes Genome
+   * @default {}
+   */
+  segmentColors?: Record<string, unknown> | boolean;
+  /**
+   * Height in pixels of each copy-number segment bar drawn on a genome track of type
+   * "segment". Each segment spans its start..end genomic coordinates at a y position equal to
+   * its total copy-number value on the track value scale
+   * @graphTypes Genome
+   * @default 6
+   */
+  segmentHeight?: number | boolean;
+  /**
+   * Fraction of the visible genomic span below which a copy-number segment (genome "segment"
+   * track) renders as a diamond glyph instead of a bar, so focal events stay visible at genome
+   * scale. Measured against the drawn plot width in pixels, floored at 3px; the
+   * reclassification is view-dependent (zooming in widens a focal segment past the threshold
+   * and it reverts to a bar)
+   * @graphTypes Genome
+   * @default 0.005
+   */
+  segmentTinyFraction?: number | boolean;
+  /**
+   * Diameter in pixels of the diamond glyph a focal (sub-threshold) copy-number segment
+   * renders as on a genome "segment" track (see segmentTinyFraction)
+   * @graphTypes Genome
+   * @default 7
+   */
+  segmentTinySize?: number | boolean;
   /**
    * Object giving the explicit order of the facet levels, keyed by the annotation used in
    * segregateSamplesBy / segregateVariablesBy, i.e. {"parameter": ["depicted", "speech",
@@ -8376,6 +8426,12 @@ export interface CXConfig {
    * @default false
    */
   showTransition?: boolean;
+  /**
+   * Flag to show/hide the legend transparency
+   * @graphTypes Bar, BarLine, Boxplot, Bullet, Cleveland, DotLine … (19 types; see CXGraphTypeKeys)
+   * @default true
+   */
+  showTransparencyLegend?: boolean;
   /**
    * Flag to show/hide the overlay values in one dimensional plots
    * @graphTypes Bar, BarLine, Boxplot, Bullet, Cleveland, DotLine … (19 types; see CXGraphTypeKeys)
@@ -9516,15 +9572,43 @@ export interface CXConfig {
    */
   transitionType?: "morph" | "crossfade" | false | (string & {});
   /**
+   * Array with opacity (alpha) values between 0 and 1 used to set the point transparency with
+   * transparencyBy. The order dictates the utilization in the visualization
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (68 types; see CXGraphTypeKeys)
+   * @default [0.15,0.3,0.45,0.6,0.75,0.9,1]
+   */
+  transparencies?: unknown[] | boolean | string | number;
+  /**
    * Unit interval or fraction of transparency applied to all elements in the visualizations
    * @default null
    */
   transparency?: number | boolean;
   /**
+   * Name of a variable annotation or a sample name or the string variable to set the opacity
+   * (alpha) of the data points independently of the color. Use it to encode a numeric variable
+   * through point transparency in scatter plots
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (68 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  transparencyBy?: string | boolean;
+  /**
+   * Flag to show the transparency data continuously as opposed to by binning the
+   * transparencies
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (68 types; see CXGraphTypeKeys)
+   * @default true
+   */
+  transparencyByContinuous?: boolean;
+  /**
    * Unit interval or fraction of transparency applied to elements that are hidden
    * @default 0.1
    */
   transparencyHidden?: number | boolean;
+  /**
+   * Title for the transparency legend
+   * @graphTypes Alluvial, Area, AreaLine, Bar, BarLine, Boxplot … (68 types; see CXGraphTypeKeys)
+   * @default false
+   */
+  transparencyLegendTitle?: string | boolean;
   /**
    * Flag to transpose data as a parameter. This parameter accomplishes the same as the
    * function transpose at load time
@@ -12378,6 +12462,10 @@ export type CXKeysDataPointAttributes =
   | "sizeLabelBy"
   | "sizeLegendTitle"
   | "stackBy"
+  | "transparencies"
+  | "transparencyBy"
+  | "transparencyByContinuous"
+  | "transparencyLegendTitle"
   | "treemapBy"
   | "workflowBy";
 /** Config keys in the "Data Ratio Reference" category. */
@@ -12766,6 +12854,12 @@ export type CXKeysGenomeBrowserFeatures =
   | "featureTypeDefault"
   | "featureWidthDefault"
   | "maxFeatureStringLen"
+  | "referenceLineWidth"
+  | "referenceValue"
+  | "segmentColors"
+  | "segmentHeight"
+  | "segmentTinyFraction"
+  | "segmentTinySize"
   | "showFeatureNameThereshold";
 /** Config keys in the "Genome Browser Sequences" category. */
 export type CXKeysGenomeBrowserSequences =
@@ -13023,6 +13117,7 @@ export type CXKeysLegends =
   | "showSizeLabelLegend"
   | "showSizeLegend"
   | "showSizeNodeLegend"
+  | "showTransparencyLegend"
   | "showVariableLegend"
   | "sizeLegendNested";
 /** Config keys in the "Line Graphs" category. */
